@@ -20,6 +20,7 @@ import { ProfileModeBadge } from '@/components/chat/ProfileModeBadge';
 import { MessageBubble } from '@/components/chat/MessageBubble';
 import { ChatInput } from '@/components/chat/ChatInput';
 import { StreamingIndicator } from '@/components/chat/StreamingIndicator';
+import { StarterQuestions } from '@/components/chat/StarterQuestions';
 import { ConversationSidebar } from '@/components/chat/ConversationSidebar';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useChat } from '@/hooks/useChat';
@@ -81,14 +82,22 @@ function ContextPanel() {
 }
 
 // ── Welcome Screen ──────────────────────────────────────────
-function WelcomeScreen({ onNewConversation }: { onNewConversation: () => void }) {
+function WelcomeScreen({
+  onNewConversation,
+  onPickStarter,
+  disabled,
+}: {
+  onNewConversation: () => void;
+  onPickStarter: (q: string) => void;
+  disabled: boolean;
+}) {
   return (
     <div className="flex-1 flex items-center justify-center p-8">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="text-center max-w-md space-y-4"
+        className="text-center max-w-2xl w-full space-y-4"
       >
         <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto">
           <MessageSquarePlus className="w-8 h-8 text-primary" />
@@ -97,9 +106,10 @@ function WelcomeScreen({ onNewConversation }: { onNewConversation: () => void })
           Start a new conversation
         </h2>
         <p className="text-muted-foreground text-sm">
-          Ask questions about responsible AI, RAG systems, privacy, or any topic.
-          Responses are grounded in verified sources with full citations.
+          Ask about responsible AI, privacy, and related topics. Answers are
+          grounded in verified sources with citations.
         </p>
+        <StarterQuestions onPick={onPickStarter} disabled={disabled} />
         <Button onClick={onNewConversation} className="gap-2">
           <MessageSquarePlus className="w-4 h-4" />
           New conversation
@@ -269,10 +279,22 @@ export function ChatContainer() {
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden chat-messages-scrollbar">
           {!activeConversationId ? (
             <div className="flex items-center justify-center min-h-full">
-              <WelcomeScreen onNewConversation={handleNewConversation} />
+              <WelcomeScreen
+                onNewConversation={handleNewConversation}
+                onPickStarter={handleSendMessage}
+                disabled={isStreaming}
+              />
             </div>
           ) : (
             <div className="max-w-3xl mx-auto px-4 py-4 space-y-4">
+              {activeMessages.length === 0 && !isStreaming && (
+                <div className="py-8 text-center space-y-4">
+                  <p className="text-sm text-muted-foreground">
+                    Try one of these to get started.
+                  </p>
+                  <StarterQuestions onPick={handleSendMessage} disabled={isStreaming} />
+                </div>
+              )}
               <AnimatePresence initial={false}>
                 {activeMessages.map((msg) => (
                   <motion.div

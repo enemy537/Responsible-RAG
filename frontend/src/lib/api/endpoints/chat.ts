@@ -4,6 +4,7 @@ import { apiRequest } from '../client';
 import type {
   ChatRequestDTO,
   ChatResponseDTO,
+  ChatStartersDTO,
   ConversationListResponseDTO,
   ConversationResponseDTO,
   CreateConversationDTO,
@@ -13,6 +14,9 @@ export const chatEndpoints = {
   /** Send a question and receive a RAG answer with citations. */
   send: (body: ChatRequestDTO) =>
     apiRequest<ChatResponseDTO>('POST', '/chat', body),
+
+  /** Suggested example questions for the welcome screen. */
+  starters: () => apiRequest<ChatStartersDTO>('GET', '/chat/starters'),
 };
 
 export const conversationEndpoints = {

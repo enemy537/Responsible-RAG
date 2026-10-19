@@ -182,7 +182,7 @@ class TestPromptGrounding:
         chain._llm = RunnableLambda(fake_model)
         return chain, captured
 
-    def test_without_documents_it_answers_openly_and_silently(self):
+    def test_without_documents_it_declines_without_sources(self):
         chain, captured = self._chain()
 
         result = chain.answer("What is RAG?", "profile text", "", [])

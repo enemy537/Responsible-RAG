@@ -2,7 +2,12 @@
 
 from fastapi import APIRouter, Depends, Query
 
-from src.api.deps import get_chat_service, get_profile_generator, get_rag_chain
+from src.api.deps import (
+    get_chat_service,
+    get_profile_generator,
+    get_rag_chain,
+    get_summary_provider,
+)
 from src.api.mappers.chat import build_citations
 from src.api.schemas.chat import (
     ChatRequest,
@@ -12,12 +17,23 @@ from src.api.schemas.chat import (
     CreateConversationRequest,
     MessageResponse,
     RenameConversationRequest,
+    StartersResponse,
 )
 from src.api.security import get_current_user
 from src.api.services.chat_service import ChatService
+from src.core.chat_guide import KnowledgeSummaryProvider
 from src.core.profile_prompt import build_profile_prompt
 
 router = APIRouter()
+
+
+@router.get("/starters", response_model=StartersResponse)
+async def get_starters(
+    provider: KnowledgeSummaryProvider = Depends(get_summary_provider),
+    current_user: dict = Depends(get_current_user),
+):
+    """Return four example questions derived from the knowledge base."""
+    return StartersResponse(starters=provider.starters())
 
 
 @router.get("/conversations", response_model=ConversationListResponse)
@@ -119,4 +135,5 @@ async def chat(
         conversation_id=turn.conversation_id,
         message_id=message_id,
         profile_key=body.profile_key,
+        intent=result.intent,
     )

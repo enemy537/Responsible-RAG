@@ -5,6 +5,8 @@ Mirrors the frontend's ``types/chat.ts`` interfaces.
 """
 
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -65,6 +67,15 @@ class ChatResponse(BaseModel):
         ..., description="The assistant message ID.",
     )
     profile_key: str | None = Field(None)
+    intent: Literal["meta", "smalltalk", "question"] = Field(
+        "question", description="How the message was routed.",
+    )
+
+
+class StartersResponse(BaseModel):
+    """Example questions to start a conversation."""
+
+    starters: list[str] = Field(..., description="Four example questions.")
 
 
 class ChatStreamRequest(BaseModel):

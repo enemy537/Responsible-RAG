@@ -1,9 +1,10 @@
 """rag_chain.py — End-to-end RAG chain.
 
-:class:`RAGChain` retrieves **once** per turn, then answers either from the
-retrieved context (grounded, with citations) or from the model's own knowledge
-when nothing relevant was found. In the latter case the user is not told that
-no documents matched — the answer simply carries no citations.
+:class:`RAGChain` first routes the message (see :mod:`src.core.chat_guide`).
+Capability questions and greetings are answered without retrieval. Real
+questions retrieve **once**, then are answered from the retrieved context
+(grounded, with citations), or — when nothing relevant was found — with a
+decline-and-redirect reply that never uses the model's own knowledge.
 
 Usage
 -----
@@ -20,9 +21,17 @@ from dataclasses import dataclass
 
 from langchain.chat_models import init_chat_model
 from langchain_core.output_parsers import StrOutputParser
-from langchain_core.prompts import ChatPromptTemplate
 from langsmith import traceable
 
+from src.core.chat_guide import (
+    Intent,
+    KnowledgeSummary,
+    KnowledgeSummaryProvider,
+    build_prompt_payload,
+    get_summary_provider,
+    prompt_for,
+    route_message,
+)
 from src.core.config import Settings
 from src.core.retrievers import RelevanceRetriever
 from src.core.vector_store import get_shared_knowledge_base
@@ -36,6 +45,9 @@ class RAGResult:
 
     answer: str
     sources: list[dict]
+    intent: str = "question"
+    #: Query the retriever searched with (the question, or the router's rewrite).
+    search_query: str = ""
 
 
 def _get_source_label(doc) -> str:
@@ -90,33 +102,14 @@ def _extract_source_metadata(docs) -> list[dict]:
     return sources
 
 
-# ── Prompt templates ──────────────────────────────────────────────────────────
-
-_MEMORY_AND_QUESTION = (
-    "Conversation memory: \n{memory_context}\n"
-    "Question: {question}\n\n"
-    "Audience profile:\n{group_of_people}\n\n"
-)
-
-#: Used when relevant documents were found — answers must stay grounded.
-_GROUNDED_PROMPT = ChatPromptTemplate.from_template(
-    _MEMORY_AND_QUESTION
-    + "Answer the question based ONLY on the following context:\n{context}\n\n"
-    + "Answer: If the context does not contain the answer, say so plainly — "
-    "do NOT fabricate information."
-)
-
-#: Used when nothing relevant was retrieved: answer normally, and do not tell
-#: the user that no documents matched.
-_OPEN_PROMPT = ChatPromptTemplate.from_template(
-    _MEMORY_AND_QUESTION + "Answer:"
-)
-
-
 class RAGChain:
     """Retrieval-Augmented Generation chain."""
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        summary_provider: KnowledgeSummaryProvider | None = None,
+    ) -> None:
         logger.info("Initialising RAGChain (model=%s).", settings.llm_model)
 
         self._settings = settings
@@ -126,15 +119,31 @@ class RAGChain:
             model=settings.llm_model,
             temperature=settings.llm_temperature,
         )
+        # Temperature 0 keeps the per-turn routing call deterministic.
+        self._router_llm = init_chat_model(model=settings.llm_model, temperature=0)
+        self._summary_provider = summary_provider or get_summary_provider()
         logger.info("RAGChain ready.")
+
+    def _knowledge_summary(self) -> KnowledgeSummary:
+        """Current knowledge summary, or a generic one when unavailable."""
+        provider = getattr(self, "_summary_provider", None)
+        return provider.get() if provider is not None else KnowledgeSummary()
 
     @traceable(name="rag_chain_invoke", run_type="chain")
     def invoke(
         self, question: str, group_prompt: str, memory_context: str = ""
     ) -> RAGResult:
         """Run the RAG pipeline and return the answer with its sources."""
-        documents = self._retriever.retrieve(question)
-        return self.answer(question, group_prompt, memory_context, documents)
+        router = getattr(self, "_router_llm", None) or self._llm
+        route = route_message(question, memory_context, router)
+        documents = (
+            self._retriever.retrieve(route.search_query) if route.intent == "question" else []
+        )
+        if route.search_query != question:
+            logger.info("Searching with rewritten query: %r", route.search_query)
+        result = self.answer(question, group_prompt, memory_context, documents, route.intent)
+        result.search_query = route.search_query
+        return result
 
     def answer(
         self,
@@ -142,23 +151,32 @@ class RAGChain:
         group_prompt: str,
         memory_context: str,
         documents: list,
+        intent: Intent = "question",
+        summary: KnowledgeSummary | None = None,
     ) -> RAGResult:
-        """Answer using *documents* when present, otherwise from model knowledge.
+        """Answer according to *intent* and *documents*.
 
-        Split out from :meth:`invoke` so the grounded and ungrounded behaviours
-        can be tested without a vector store or an LLM.
+        Meta and smalltalk intents ignore documents. A question with documents
+        is grounded; without, it gets the decline-and-redirect reply. Split out
+        from :meth:`invoke` so each behaviour is testable without a vector
+        store or an LLM.
         """
-        payload = {
-            "memory_context": memory_context,
-            "context": _format_docs(documents) if documents else "",
-            "question": question,
-            "group_of_people": group_prompt,
-        }
+        if intent != "question":
+            documents = []
+        payload = build_prompt_payload(
+            question=question,
+            group_prompt=group_prompt,
+            memory_context=memory_context,
+            documents_text=_format_docs(documents) if documents else "",
+            summary=summary or self._knowledge_summary(),
+        )
 
-        prompt = _GROUNDED_PROMPT if documents else _OPEN_PROMPT
+        prompt = prompt_for(intent, bool(documents))
         text = (prompt | self._llm | StrOutputParser()).invoke(payload)
 
-        if not documents:
-            logger.info("No relevant documents for this question — answering openly.")
+        if intent == "question" and not documents:
+            logger.info("No relevant documents for this question — declining.")
 
-        return RAGResult(answer=text, sources=_extract_source_metadata(documents))
+        return RAGResult(
+            answer=text, sources=_extract_source_metadata(documents), intent=intent
+        )

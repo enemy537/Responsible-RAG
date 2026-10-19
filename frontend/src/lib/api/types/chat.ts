@@ -30,6 +30,11 @@ export interface ChatResponseDTO {
   conversation_id: string;
   message_id: string;
   profile_key?: string | null;
+  intent?: 'meta' | 'smalltalk' | 'question';
+}
+
+export interface ChatStartersDTO {
+  starters: string[];
 }
 
 export interface MessageDTO {

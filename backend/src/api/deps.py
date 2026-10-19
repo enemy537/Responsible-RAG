@@ -36,6 +36,7 @@ __all__ = [
     "get_profile_repository",
     "get_user_repository",
     "get_rag_chain",
+    "get_summary_provider",
     "get_profile_generator",
     "get_memory_agent",
     "get_source_service",
@@ -100,6 +101,13 @@ def _build_rag_chain():
 def get_rag_chain():
     """Provide the cached RAG chain, built on first use."""
     return _build_rag_chain()
+
+
+def get_summary_provider():
+    """Provide the shared cached knowledge-summary provider."""
+    from src.core.chat_guide import get_summary_provider as _provider
+
+    return _provider()
 
 
 @lru_cache(maxsize=1)
