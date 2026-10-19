@@ -38,9 +38,17 @@ class Settings(BaseSettings):
 
     # ── Embedding provider ────────────────────────────────────────────────────
     # "tei" → uses Hugging Face Text Embeddings Inference server (default)
+    # "cloudflare" → uses Cloudflare Workers AI (requires account id + token)
     # "huggingface" → uses Hugging Face Inference API (requires token)
     embedding_provider: str = "tei"
     local_embedding_url: str = ""   # MUST be set in .env when using tei
+
+    # ── Cloudflare Workers AI (embeddings + transcription) ─────────────────
+    cloudflare_api_token: str = ""
+    cloudflare_account_id: str = ""
+    # Must produce the same vectors as the existing index (bge-large + CLS
+    # pooling matches TEI's BAAI/bge-large-en-v1.5); changing it means re-indexing.
+    cloudflare_embedding_model: str = "@cf/baai/bge-large-en-v1.5"
 
     # ── Auth ───────────────────────────────────────────────────────────────
     auth_secret_key: str = "dev-secret-change-in-production-0123456789"

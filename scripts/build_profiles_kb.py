@@ -265,23 +265,20 @@ def fetch_webpage_docs(url: str, timeout: int = 15) -> Optional[list]:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# Embedding factory (TEI server)
+# Embedding factory (provider from .env)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def create_embeddings():
-    """Create a TEI embedding client pointing at the remote server."""
+    """Create the embedding client configured by EMBEDDING_PROVIDER in .env."""
     sys.path.insert(0, str(PROJECT_ROOT / "backend"))
     from src.core.config import get_settings
-    from src.core.embeddings import TEIEmbeddings
+    from src.core.embeddings import EmbeddingFactory
 
-    settings = get_settings()
-    url = settings.local_embedding_url
-    if not url:
-        print("[ERROR] LOCAL_EMBEDDING_URL is not set in .env")
+    try:
+        return EmbeddingFactory.create(get_settings())
+    except RuntimeError as exc:
+        print(f"[ERROR] {exc}")
         sys.exit(1)
-
-    logger.info("Using TEI server (url=%s)", url)
-    return TEIEmbeddings(api_url=url)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
