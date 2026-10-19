@@ -125,7 +125,6 @@ export function ChatContainer() {
     setMessages,
     setActiveConversationId,
     addMessage,
-    addConversation,
     setStreaming,
     toggleSidebar,
     toggleContextPanel,
@@ -161,19 +160,12 @@ export function ChatContainer() {
 
   // ── Handlers ────────────────────────────────────────────
   const handleNewConversation = useCallback(() => {
-    const id = `conv-${Date.now()}`;
-    addConversation({
-      id,
-      title: 'New conversation',
-      lastMessage: null,
-      lastMessageAt: new Date().toISOString(),
-      createdAt: new Date().toISOString(),
-      messageCount: 0,
-    });
-    setActiveConversationId(id);
-    navigate(`/chat/${id}`);
+    // No placeholder conversation: sendMessage creates a real one on first send.
+    setActiveConversationId(null);
+    setMessages([]);
+    navigate('/chat');
     if (isMobile) setMobileSidebarOpen(false);
-  }, [addConversation, setActiveConversationId, navigate, isMobile]);
+  }, [setActiveConversationId, setMessages, navigate, isMobile]);
 
   const handleSelectConversation = useCallback(
     (id: string) => {

@@ -24,9 +24,8 @@ from langchain_core.prompts import ChatPromptTemplate
 from langsmith import traceable
 
 from src.core.config import Settings
-from src.core.embeddings import EmbeddingFactory
-from src.core.retrievers import RelevanceRetriever, RetrieverFactory
-from src.core.vector_store import KnowledgeBase
+from src.core.retrievers import RelevanceRetriever
+from src.core.vector_store import get_shared_knowledge_base
 
 logger = logging.getLogger(__name__)
 
@@ -121,13 +120,7 @@ class RAGChain:
         logger.info("Initialising RAGChain (model=%s).", settings.llm_model)
 
         self._settings = settings
-        embedding_fn = EmbeddingFactory.create(settings)
-        knowledge_base = KnowledgeBase(settings, embedding_fn)
-        self._retriever: RelevanceRetriever = RetrieverFactory.build(
-            knowledge_base,
-            knowledge_base.get_all_documents(),
-            settings,
-        )
+        self._retriever = RelevanceRetriever(get_shared_knowledge_base(), settings)
 
         self._llm = init_chat_model(
             model=settings.llm_model,

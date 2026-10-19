@@ -83,15 +83,10 @@ class Settings(BaseSettings):
                                            # trigger recursive fallback
 
     # ── Retrieval ─────────────────────────────────────────────────────────────
-    # Candidates fetched per retriever *before* relevance filtering. The number
-    # of documents actually sent to the LLM is dynamic: only those clearing
-    # ``retrieval_min_relevance``, capped at ``retrieval_max_docs``.
-    vec_retriever_k: int = 15
-    bm25_retriever_k: int = 15
-    retrieval_max_docs: int = 15           # never send more than this
-    retrieval_min_relevance: float = 0.35  # cosine-similarity floor
-    bm25_min_relative_score: float = 0.5   # share of the best BM25 score
-    vec_weight: float = 0.7                # Must sum to 1.0 with bm25_weight
+    retrieval_candidate_k: int = 20        # candidates per side (dense, BM25) before scoring
+    retrieval_min_relevance: float = 0.40  # floor on fused relevance in [0,1]; embedding-model dependent
+    retrieval_max_docs: int = 10           # never send more than this
+    vec_weight: float = 0.7                # relative weights; normalised by their sum
     bm25_weight: float = 0.3
 
     # ── Conversation memory ───────────────────────────────────────────────────

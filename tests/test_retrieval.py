@@ -5,6 +5,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
+import pytest
 from langchain_core.documents import Document
 from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableLambda
@@ -14,103 +15,156 @@ from src.core.rag_chain import RAGChain
 from src.core.retrievers import RelevanceRetriever
 
 
-def make_doc(title: str, content: str, source_id: str = "s1") -> Document:
+def make_doc(title: str, content: str, id: str) -> Document:
     return Document(
+        id=id,
         page_content=content,
-        metadata={"source_id": source_id, "source_title": title, "source_type": "pdf"},
+        metadata={"source_id": "s1", "source_title": title, "source_type": "pdf"},
     )
 
 
 class FakeKnowledgeBase:
-    """Returns pre-scored dense hits, ignoring the query."""
+    """In-memory stand-in: ``dense`` maps doc id to a fixed cosine score."""
 
-    def __init__(self, hits: list[tuple[Document, float]]) -> None:
-        self._hits = hits
+    def __init__(self, dense: dict[str, float], docs: list[Document]) -> None:
+        self.dense = dense
+        self.docs = docs
+        self.get_all_calls = 0
+        self.include_ids: list[str] = []
 
-    def similarity_search_with_score(self, query: str, k: int):
-        return self._hits[:k]
+    def get_all_documents(self) -> list[Document]:
+        self.get_all_calls += 1
+        return list(self.docs)
+
+    def count_documents(self) -> int:
+        return len(self.docs)
+
+    def dense_search(self, query: str, k: int, include_ids=()):
+        self.include_ids = list(include_ids)
+        by_id = {doc.id: doc for doc in self.docs if doc.id in self.dense}
+        top = sorted(by_id, key=lambda i: self.dense[i], reverse=True)[:k]
+        wanted = list(dict.fromkeys([*top, *(i for i in include_ids if i in by_id)]))
+        return [(by_id[i], self.dense[i]) for i in wanted]
 
 
-def build_retriever(
-    dense_hits: list[tuple[Document, float]],
-    all_docs: list[Document] | None = None,
-    **settings_overrides,
-) -> RelevanceRetriever:
-    return RelevanceRetriever(
-        FakeKnowledgeBase(dense_hits), Settings(**settings_overrides), all_docs or []
-    )
+def fillers(count: int = 8) -> list[Document]:
+    return [make_doc(f"Filler {i}", f"filler prose number {i}", f"f{i}") for i in range(count)]
 
 
-class TestRelevanceFilter:
-    def test_drops_hits_below_the_relevance_floor(self):
-        strong, medium, weak = (
-            make_doc("Strong", "a", "s1"),
-            make_doc("Medium", "b", "s2"),
-            make_doc("Weak", "c", "s3"),
-        )
-        retriever = build_retriever(
-            [(strong, 0.91), (medium, 0.55), (weak, 0.12)],
-            retrieval_min_relevance=0.35,
-        )
+def build(dense: dict[str, float], docs: list[Document], **overrides):
+    kb = FakeKnowledgeBase(dense, docs)
+    return RelevanceRetriever(kb, Settings(**overrides)), kb
 
-        hits = retriever.retrieve("query")
 
-        assert [hit.metadata["source_title"] for hit in hits] == ["Strong", "Medium"]
+def titles(documents: list[Document]) -> list[str]:
+    return [d.metadata["source_title"] for d in documents]
+
+
+class TestRelevanceRetriever:
+    def test_drops_dense_hit_below_the_floor_and_keeps_one_above(self):
+        strong, weak = make_doc("Strong", "alpha", "a"), make_doc("Weak", "beta", "b")
+        retriever, _ = build({"a": 0.9, "b": 0.5}, [strong, weak])
+
+        assert titles(retriever.retrieve("zzz")) == ["Strong"]
 
     def test_returns_nothing_when_nothing_is_relevant(self):
-        retriever = build_retriever(
-            [(make_doc("Weak", "a"), 0.10), (make_doc("Weaker", "b"), 0.05)],
-            retrieval_min_relevance=0.35,
-        )
+        docs = [make_doc("Weak", "alpha", "a"), make_doc("Weaker", "beta", "b")]
+        retriever, _ = build({"a": 0.10, "b": 0.05}, docs)
 
-        assert retriever.retrieve("query") == []
+        assert retriever.retrieve("zzz") == []
 
     def test_never_returns_more_than_max_docs(self):
-        hits = [
-            (make_doc(f"Doc {index}", f"content {index}", f"s{index}"), 0.9)
-            for index in range(30)
-        ]
-        retriever = build_retriever(hits, retrieval_max_docs=15)
+        docs = [make_doc(f"Doc {i}", f"content {i}", f"d{i}") for i in range(30)]
+        retriever, _ = build({d.id: 0.9 for d in docs}, docs, retrieval_max_docs=7)
 
-        assert len(retriever.retrieve("query")) == 15
+        assert len(retriever.retrieve("zzz")) == 7
 
-    def test_document_found_by_both_retrievers_appears_once(self):
-        shared = make_doc("Shared", "predictive policing", "s1")
-        retriever = build_retriever([(shared, 0.9)], all_docs=[shared])
+    def test_document_found_by_both_sides_appears_once_with_fused_relevance(self):
+        shared = make_doc("Shared", "predictive policing", "a")
+        retriever, _ = build({"a": 0.8}, [shared, *fillers()])
 
-        hits = retriever.retrieve("predictive policing")
+        (hit,) = retriever.retrieve_scored("predictive policing")
 
-        assert hits == [shared]
+        assert hit.document is shared
+        assert 0 < hit.keyword <= 1
+        assert hit.relevance == pytest.approx(0.7 * 0.8 + 0.3 * hit.keyword)
 
-    def test_keyword_only_hit_survives_on_strong_bm25(self):
-        irrelevant = make_doc("Dense only", "totally unrelated prose", "s1")
-        keyword_match = make_doc(
-            "Keyword only",
-            "predictive policing predictive policing predictive policing",
-            "s2",
+    def test_keyword_boost_lifts_a_borderline_dense_doc_over_the_floor(self):
+        doc = make_doc("Borderline", "predictive policing predictive policing", "a")
+        retriever, _ = build({"a": 0.5}, [doc, *fillers()])  # 0.7 * 0.5 = 0.35 < 0.40
+
+        assert retriever.retrieve("unrelated words") == []
+        assert retriever.retrieve("predictive policing") == [doc]
+
+    def test_query_terms_absent_from_the_corpus_give_zero_keyword_score(self):
+        doc = make_doc("Weak", "predictive policing", "a")
+        retriever, _ = build({"a": 0.5}, [doc, *fillers()])
+
+        assert retriever.retrieve("xyzzy plugh") == []
+        assert retriever.retrieve_scored("xyzzy plugh") == []
+
+    def test_keyword_coverage_is_absolute_and_capped_at_one(self):
+        doc = make_doc("Doc", "predictive policing " * 5, "a")
+        retriever, _ = build({"a": 0.9}, [doc, *fillers()])
+
+        exact = retriever.retrieve_scored("predictive policing")[0].keyword
+        diluted = retriever.retrieve_scored("predictive policing unknownx unknowny")[0].keyword
+
+        assert diluted < exact <= 1.0
+
+    def test_keyword_candidates_are_fetched_by_id_and_scored_with_real_cosine(self):
+        top = make_doc("Top", "alpha", "a")
+        keyword_hit = make_doc("Keyword", "predictive policing", "b")
+        retriever, kb = build(
+            {"a": 0.9, "b": 0.45},
+            [top, keyword_hit, *fillers()],
+            retrieval_candidate_k=1,
+            retrieval_min_relevance=0.0,
         )
-        # BM25 IDF is zero for a term present in half of a two-document corpus,
-        # so use a corpus where the term is genuinely rare.
-        filler = [make_doc(f"Filler {i}", f"filler prose number {i}", f"f{i}") for i in range(8)]
-        retriever = build_retriever(
-            [(irrelevant, 0.10)],
-            all_docs=[irrelevant, keyword_match, *filler],
-            bm25_min_relative_score=0.5,
+
+        hits = {h.document.id: h for h in retriever.retrieve_scored("predictive policing")}
+
+        assert kb.include_ids == ["b"]
+        assert hits["b"].dense == pytest.approx(0.45)
+        assert hits["b"].keyword > 0
+
+    def test_document_missing_from_the_dense_store_is_never_returned(self):
+        ghost = make_doc("Ghost", "predictive policing", "ghost")
+        retriever, _ = build({}, [ghost, *fillers()], retrieval_min_relevance=0.0)
+
+        assert retriever.retrieve("predictive policing") == []
+
+    def test_index_is_reused_while_the_count_is_unchanged_then_rebuilt(self):
+        first = make_doc("First", "alpha beta", "a")
+        retriever, kb = build({"a": 0.9}, [first, *fillers()])
+
+        retriever.retrieve("alpha")
+        retriever.retrieve("beta")
+        assert kb.get_all_calls == 1
+
+        new = make_doc("New", "gamma delta", "n")
+        kb.docs.append(new)
+        kb.dense["n"] = 0.5
+        hit = {h.document.id: h for h in retriever.retrieve_scored("gamma")}["n"]
+
+        assert kb.get_all_calls == 2
+        assert hit.keyword > 0
+
+    def test_matching_ignores_case_and_punctuation(self):
+        doc = make_doc("Doc", "Policing algorithms", "a")
+        retriever, _ = build({"a": 0.9}, [doc, *fillers()])
+
+        assert retriever.retrieve_scored("Policing?")[0].keyword > 0
+
+    def test_weights_are_normalised(self):
+        doc = make_doc("Doc", "predictive policing", "a")
+        docs = [doc, *fillers()]
+        scaled, _ = build({"a": 0.8}, docs, vec_weight=7, bm25_weight=3)
+        unit, _ = build({"a": 0.8}, docs, vec_weight=0.7, bm25_weight=0.3)
+
+        assert scaled.retrieve_scored("predictive policing")[0].relevance == pytest.approx(
+            unit.retrieve_scored("predictive policing")[0].relevance
         )
-
-        hits = retriever.retrieve("predictive policing")
-
-        assert [hit.metadata["source_title"] for hit in hits] == ["Keyword only"]
-
-    def test_weak_keyword_only_hit_is_excluded(self):
-        irrelevant = make_doc("Dense only", "totally unrelated prose", "s1")
-        retriever = build_retriever(
-            [(irrelevant, 0.10)],
-            all_docs=[irrelevant],
-            bm25_min_relative_score=0.5,
-        )
-
-        assert retriever.retrieve("unmatched query terms") == []
 
 
 class TestPromptGrounding:
@@ -141,7 +195,7 @@ class TestPromptGrounding:
 
     def test_with_documents_it_grounds_the_answer(self):
         chain, captured = self._chain()
-        documents = [make_doc("A paper", "Predictive policing is ...", "s1")]
+        documents = [make_doc("A paper", "Predictive policing is ...", "a")]
 
         result = chain.answer("What is predictive policing?", "profile text", "", documents)
 

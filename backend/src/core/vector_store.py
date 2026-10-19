@@ -16,18 +16,20 @@ responses (NaN, all-zeros, wrong dimensions).
 """
 
 import logging
+from collections.abc import Sequence
 
 from langchain_core.documents import Document
-from langchain_core.retrievers import BaseRetriever
-from langchain_qdrant import FastEmbedSparse, QdrantVectorStore, RetrievalMode
+from langchain_qdrant import QdrantVectorStore, RetrievalMode
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     Distance,
     FieldCondition,
     Filter,
+    HasIdCondition,
     HnswConfigDiff,
     MatchValue,
     OptimizersConfigDiff,
+    QueryRequest,
     SparseVectorParams,
     VectorParams,
 )
@@ -126,17 +128,14 @@ class KnowledgeBase:
         self._vector_size: int = self._detect_vector_size()
         self._ensure_collection()
 
-        # LangChain QdrantVectorStore for embedding-based operations
-        # Uses HYBRID mode (dense + sparse) for better retrieval accuracy.
-        self._sparse_embedding = FastEmbedSparse(
-            model_name="Qdrant/bm42-all-minilm-l6-v2-attentions",
-        )
+        # LangChain QdrantVectorStore for embedding-based operations.
+        # Ingestion writes dense vectors only; the 'langchain-sparse' slot
+        # stays in the collection schema for existing collections.
         self._vector_store = QdrantVectorStore(
             client=self._client,
             collection_name=self._collection_name,
             embedding=self._embedding_function,
-            sparse_embedding=self._sparse_embedding,
-            retrieval_mode=RetrievalMode.HYBRID,
+            retrieval_mode=RetrievalMode.DENSE,
         )
 
     # ── Public API ────────────────────────────────────────────────────────────
@@ -146,25 +145,23 @@ class KnowledgeBase:
         """The embedding function shared by ingestion and retrieval."""
         return self._embedding_function
 
-    def as_retriever(self, k: int = 5) -> BaseRetriever:
-        """Return a LangChain-compatible retriever backed by Qdrant."""
-        return self._vector_store.as_retriever(search_kwargs={"k": k})
-
-    def similarity_search_with_score(
-        self, query: str, k: int
-    ) -> list[tuple[Document, float]]:
-        """Dense search returning ``(document, score)`` pairs.
-
-        The collection uses COSINE distance, so a *higher* score means the
-        document is more similar to the query.
-        """
-        return self._vector_store.similarity_search_with_score(query, k=k)
+    @staticmethod
+    def _to_document(point) -> Document:
+        """Build a :class:`Document` (with ``id`` set) from a Qdrant point."""
+        payload = point.payload or {}
+        return Document(
+            id=str(point.id),
+            page_content=payload.get("page_content", ""),
+            metadata=dict(payload.get("metadata") or {}),
+        )
 
     def get_all_documents(self) -> list[Document]:
-        """Return every document currently stored in the Qdrant collection.
+        """Return every non-blank document in the Qdrant collection.
 
         Uses the standard LangChain payload layout where content lives under
-        ``page_content`` and metadata is nested under ``metadata``.
+        ``page_content`` and metadata is nested under ``metadata``.  Each
+        document's ``id`` is set to its point id.  Points with blank content
+        (placeholders for sources still processing) are skipped.
         """
         docs: list[Document] = []
         next_offset = None
@@ -177,13 +174,47 @@ class KnowledgeBase:
             )
             points, next_offset = page
             for point in points:
-                payload = dict(point.payload or {})
-                text = payload.pop("page_content", "")
-                meta = payload.pop("metadata", {})
-                docs.append(Document(page_content=text, metadata=meta))
+                doc = self._to_document(point)
+                if doc.page_content.strip():
+                    docs.append(doc)
             if next_offset is None:
                 break
         return docs
+
+    def dense_search(
+        self, query: str, k: int, include_ids: Sequence[str] = (),
+    ) -> list[tuple[Document, float]]:
+        """Cosine similarity of *query* against stored chunks.
+
+        Returns the top *k* plus any *include_ids* that still exist, unique by
+        point id, best first. Blank chunks are excluded.
+        """
+        vector = self._embedding_function.embed_query(query)
+        # The dense vector is unnamed, so no ``using`` is needed.
+        requests = [QueryRequest(query=vector, limit=k, with_payload=True)]
+        if include_ids:
+            requests.append(
+                QueryRequest(
+                    query=vector,
+                    filter=Filter(must=[HasIdCondition(has_id=list(include_ids))]),
+                    limit=len(include_ids),
+                    with_payload=True,
+                )
+            )
+        responses = self._client.query_batch_points(
+            collection_name=self._collection_name, requests=requests,
+        )
+        hits: dict[str, tuple[Document, float]] = {}
+        for response in responses:
+            for point in response.points:
+                doc = self._to_document(point)
+                if doc.page_content.strip():
+                    hits.setdefault(doc.id, (doc, point.score))
+        return sorted(hits.values(), key=lambda hit: hit[1], reverse=True)
+
+    def count_documents(self) -> int:
+        """Return the total number of chunks (points) in the collection."""
+        return self._client.count(self._collection_name, exact=True).count
 
     # ── Source CRUD (all metadata lives in Qdrant payload) ────────────────────
 
