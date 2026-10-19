@@ -63,6 +63,19 @@ services:
       start_period: 30s
 
   # ---------------------------------------------------------------------------
+  # Mailpit — Dev-only mail catcher (SMTP :1025, web inbox http://localhost:8025)
+  # ---------------------------------------------------------------------------
+  # The backend sends here when no real SMTP credentials are set in .env (see
+  # SMTP_DEV_HOST below). Disabled in production by docker-compose.prod.yml.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: rag-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI
+
+  # ---------------------------------------------------------------------------
   # Frontend (Vite + React via nginx)
   # ---------------------------------------------------------------------------
   frontend:
@@ -107,6 +120,10 @@ services:
       # Point to the Docker Qdrant service
       QDRANT_HOST: qdrant
       QDRANT_PORT: "6333"
+      # Dev mail catcher, used only when SMTP_USER/SMTP_PASSWORD are empty.
+      # Real SMTP credentials in .env always take precedence.
+      SMTP_DEV_HOST: ${SMTP_DEV_HOST:-mailpit}
+      SMTP_DEV_PORT: ${SMTP_DEV_PORT:-1025}
     volumes:
       # All data dirs live outside the project tree (../storage/) to avoid
       # git tracking.  The app looks for them at ../storage/<name> which

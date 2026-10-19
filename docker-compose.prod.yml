@@ -46,6 +46,9 @@ services:
     environment:
       FRONTEND_URL: https://${DOMAIN}
       GOOGLE_REDIRECT_URI: https://${DOMAIN}/api/v1/auth/google/callback
+      # Never fall back to the dev mail catcher: without real SMTP credentials
+      # verification links are only logged.
+      SMTP_DEV_HOST: ""
     # Production resource limits — no GPU, minimal memory footprint
     deploy:
       resources:
@@ -81,4 +84,7 @@ services:
           cpus: "0.5"
           memory: "256M"
 
-
+  # Mailpit is a dev-only mail catcher. Assigning it a profile that prod never
+  # enables keeps it from starting (and exposing :1025/:8025) in production.
+  mailpit:
+    profiles: ["dev-mail"]

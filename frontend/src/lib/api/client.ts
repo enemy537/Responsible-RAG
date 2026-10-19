@@ -11,6 +11,8 @@ export class ApiError extends Error {
     readonly status: number,
     /** Server-side correlation id (``X-Request-ID``), when the API sent one. */
     readonly requestId?: string,
+    /** Machine-readable error code from the body (e.g. ``email_not_verified``). */
+    readonly code?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -41,7 +43,8 @@ async function raiseForStatus(res: Response): Promise<never> {
     (typeof body?.request_id === 'string' ? body.request_id : undefined) ??
     res.headers.get('X-Request-ID') ??
     undefined;
-  throw new ApiError(body.detail || `HTTP ${res.status}`, res.status, requestId);
+  const code = typeof body?.code === 'string' ? body.code : undefined;
+  throw new ApiError(body.detail || `HTTP ${res.status}`, res.status, requestId, code);
 }
 
 /** Perform a JSON request and return the parsed response. */

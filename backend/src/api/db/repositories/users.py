@@ -54,6 +54,14 @@ class UserRepository(MongoRepository):
     def update_by_email(self, email: str, fields: dict) -> UpdateResult:
         return self.collection.update_one({"email": email}, {"$set": fields})
 
+    def consume_verification(self, email: str, jti: str) -> bool:
+        """Atomically mark verified iff ``jti`` is the outstanding token; clears it."""
+        result = self.collection.update_one(
+            {"email": email, "verification_jti": jti, "verified": {"$ne": True}},
+            {"$set": {"verified": True, "verification_jti": None}},
+        )
+        return result.modified_count == 1
+
     def delete_by_id(self, user_id: str) -> DeleteResult:
         return self.collection.delete_one({"_id": to_object_id(user_id, label="user ID")})
 

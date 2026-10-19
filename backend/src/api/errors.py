@@ -12,13 +12,20 @@ logger = logging.getLogger(__name__)
 
 
 class AppError(Exception):
-    """Base application error carrying an HTTP status code."""
+    """Base application error carrying an HTTP status code.
+
+    ``code`` is an optional machine-readable identifier (e.g.
+    ``"verification_expired"``) that clients can branch on; it is only
+    included in the response body when set.
+    """
 
     status_code: int = 500
     detail: str = "Internal server error"
+    code: str | None = None
 
-    def __init__(self, detail: str | None = None) -> None:
+    def __init__(self, detail: str | None = None, *, code: str | None = None) -> None:
         self.detail = detail or self.detail
+        self.code = code or self.code
         super().__init__(self.detail)
 
 
@@ -47,12 +54,19 @@ class ConflictError(AppError):
     detail = "Resource already exists"
 
 
+class TooManyRequestsError(AppError):
+    status_code = 429
+    detail = "Too many requests"
+
+
 class DatabaseUnavailableError(AppError):
     status_code = 503
     detail = "Database not available"
 
 
-def _error_response(request: Request, status_code: int, detail: str) -> JSONResponse:
+def _error_response(
+    request: Request, status_code: int, detail: str, code: str | None = None
+) -> JSONResponse:
     """Build a JSON error response carrying the request's correlation id.
 
     ``request_id`` is included in the body (not just the header) so clients can
@@ -61,6 +75,8 @@ def _error_response(request: Request, status_code: int, detail: str) -> JSONResp
     """
     request_id = resolve_request_id(request)
     content: dict[str, str] = {"detail": detail}
+    if code:
+        content["code"] = code
     headers: dict[str, str] | None = None
     if request_id:
         content["request_id"] = request_id
@@ -96,7 +112,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _handle_app_error(request: Request, exc: AppError) -> JSONResponse:
         _log_failure(request, exc.status_code, exc.detail)
-        return _error_response(request, exc.status_code, exc.detail)
+        return _error_response(request, exc.status_code, exc.detail, exc.code)
 
     @app.exception_handler(StarletteHTTPException)
     async def _handle_http_exception(

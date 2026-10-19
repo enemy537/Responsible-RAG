@@ -6,12 +6,23 @@ import type {
   LoginRequestDTO,
   LoginResponseDTO,
   RegisterRequestDTO,
+  RegisterResponseDTO,
+  ResendVerificationResponseDTO,
+  VerifyEmailResponseDTO,
 } from '../types/auth';
 
 export const authEndpoints = {
   /** Register a new user account. */
   register: (body: RegisterRequestDTO) =>
-    apiRequest<{ message: string }>('POST', '/auth/register', body),
+    apiRequest<RegisterResponseDTO>('POST', '/auth/register', body),
+
+  /** Exchange a single-use email verification token for a session. */
+  verifyEmail: (token: string) =>
+    apiRequest<VerifyEmailResponseDTO>('POST', '/auth/verify-email', { token }),
+
+  /** Send a fresh verification email (invalidates the previous link). */
+  resendVerification: (email: string) =>
+    apiRequest<ResendVerificationResponseDTO>('POST', '/auth/resend-verification', { email }),
 
   /** Log in with email + password. */
   login: (body: LoginRequestDTO) =>

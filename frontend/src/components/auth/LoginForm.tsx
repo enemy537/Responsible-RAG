@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
 
 import { useAuthStore } from '@/hooks/useAuth';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { loginSchema, type LoginFormData } from '@/lib/schemas/profile.schema';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,6 +21,12 @@ import {
 } from '@/components/ui/form';
 import { Separator } from '@/components/ui/separator';
 import { GoogleOAuthButton } from '@/components/auth/GoogleOAuthButton';
+import {
+  checkEmailPath,
+  resendLabel,
+  stateFromResend,
+  useResendVerification,
+} from '@/components/auth/ResendVerification';
 
 export function LoginForm() {
   const navigate = useNavigate();
@@ -28,6 +34,9 @@ export function LoginForm() {
   const loginAsNewUser = useAuthStore((s) => s.loginAsNewUser);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  /** Address that failed login because it isn't verified yet. */
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const resendVerification = useResendVerification();
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -38,8 +47,17 @@ export function LoginForm() {
     mode: 'onTouched',
   });
 
+  async function handleResendVerification() {
+    if (!unverifiedEmail) return;
+    const res = await resendVerification.resend(unverifiedEmail);
+    if (res) {
+      navigate(checkEmailPath(unverifiedEmail), { state: stateFromResend(res) });
+    }
+  }
+
   async function onSubmit(data: LoginFormData) {
     setIsSubmitting(true);
+    setUnverifiedEmail(null);
     try {
       const res = await api.auth.login({
         email: data.email,
@@ -66,6 +84,9 @@ export function LoginForm() {
         navigate(role === 'admin' ? '/admin' : '/chat');
       }
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'email_not_verified') {
+        setUnverifiedEmail(data.email);
+      }
       const msg = err instanceof Error ? err.message : 'Login failed';
       form.setError('root', { message: msg });
     } finally {
@@ -156,9 +177,29 @@ export function LoginForm() {
           />
 
           {form.formState.errors.root && (
-            <p className="text-sm text-destructive text-center">
-              {form.formState.errors.root.message}
-            </p>
+            <div className="space-y-2 text-center" role="alert">
+              <p className="text-sm text-destructive">
+                {form.formState.errors.root.message}
+              </p>
+              {unverifiedEmail && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleResendVerification}
+                  disabled={!resendVerification.canResend}
+                >
+                  {resendVerification.pending && <Loader2 className="size-4 animate-spin" />}
+                  <span aria-live="polite">
+                    {resendLabel(
+                      resendVerification.pending,
+                      resendVerification.remaining,
+                      'Resend verification email',
+                    )}
+                  </span>
+                </Button>
+              )}
+            </div>
           )}
 
           <Button

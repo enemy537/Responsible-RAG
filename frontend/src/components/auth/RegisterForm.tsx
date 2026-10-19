@@ -4,11 +4,9 @@ import { useState, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2, Eye, EyeOff, ExternalLink } from 'lucide-react';
+import { Loader2, Eye, EyeOff } from 'lucide-react';
 
-import { useAuthStore } from '@/hooks/useAuth';
 import { registerSchema, type RegisterFormData } from '@/lib/schemas/profile.schema';
-import { useConsentStore } from '@/stores/consentStore';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -23,6 +21,7 @@ import {
 } from '@/components/ui/form';
 import { Separator } from '@/components/ui/separator';
 import { GoogleOAuthButton } from '@/components/auth/GoogleOAuthButton';
+import { checkEmailPath, type CheckEmailState } from '@/components/auth/ResendVerification';
 import { cn } from '@/lib/utils';
 
 function getPasswordStrength(password: string): {
@@ -44,12 +43,9 @@ function getPasswordStrength(password: string): {
 
 export function RegisterForm() {
   const navigate = useNavigate();
-  const loginAsNewUser = useAuthStore((s) => s.loginAsNewUser);
-  const resetConsent = useConsentStore((s) => s.reset);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [devVerifyUrl, setDevVerifyUrl] = useState<string | null>(null);
 
   const form = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -74,15 +70,12 @@ export function RegisterForm() {
         name: data.displayName,
       });
 
-      toast.success('Account created!');
-      
-      // In dev mode, response includes a direct verification link
-      const url = (res as any).dev_verify_url;
-      if (url) {
-        setDevVerifyUrl(url);
-      } else {
-        navigate('/login');
-      }
+      toast.success('Account created! Check your email to verify it.');
+      const state: CheckEmailState = {
+        devVerifyUrl: res.dev_verify_url,
+        emailSent: res.email_sent,
+      };
+      navigate(checkEmailPath(res.email || data.email), { state });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Registration failed';
       form.setError('root', { message: msg });
@@ -271,43 +264,15 @@ export function RegisterForm() {
         </form>
       </Form>
 
-      {devVerifyUrl && (
-        <div className="space-y-3 text-center">
-          <div className="bg-muted/50 rounded-lg p-4 text-sm space-y-2">
-            <p className="text-muted-foreground">
-              No email sent (SMTP not configured).
-            </p>
-            <a
-              href={devVerifyUrl}
-              className="inline-flex items-center gap-1.5 text-primary font-medium hover:underline"
-            >
-              <ExternalLink className="size-4" />
-              Click here to verify your email
-            </a>
-            <p className="text-xs text-muted-foreground">
-              (This link appears only in dev mode)
-            </p>
-          </div>
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Back to sign in
-          </Link>
-        </div>
-      )}
-
-      {!devVerifyUrl && (
-        <p className="text-sm text-center text-muted-foreground">
-          Already have an account?{' '}
-          <Link
-            to="/login"
-            className="text-primary font-medium hover:text-primary/80 underline-offset-2 hover:underline"
-          >
-            Sign in
-          </Link>
-        </p>
-      )}
+      <p className="text-sm text-center text-muted-foreground">
+        Already have an account?{' '}
+        <Link
+          to="/login"
+          className="text-primary font-medium hover:text-primary/80 underline-offset-2 hover:underline"
+        >
+          Sign in
+        </Link>
+      </p>
     </div>
   );
 }

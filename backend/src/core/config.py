@@ -76,12 +76,18 @@ class Settings(BaseSettings):
     # Prod: https://YOUR_DOMAIN/api/v1/auth/google/callback
     google_redirect_uri: str = "http://localhost:8000/api/v1/auth/google/callback"
 
-    # ── SMTP (email verification) ──────────────────────────────────────────
+    # ── SMTP (email verification & password reset) ─────────────────────────
+    # Real SMTP is used when smtp_user + smtp_password are set. Otherwise mail
+    # goes to the dev catcher (smtp_dev_host, e.g. Mailpit) if configured, and
+    # if neither is set, links are only logged (and returned as dev_*_url).
     smtp_host: str = "smtp.gmail.com"
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = ""
+    smtp_starttls: bool = True             # upgrade the real SMTP connection
+    smtp_dev_host: str = ""                # unauthenticated, plaintext catcher
+    smtp_dev_port: int = 1025
 
     # ── Chunking ──────────────────────────────────────────────────────────────
     use_semantic_chunking: bool = True
