@@ -31,7 +31,11 @@ from src.api.schemas.source import (
     YouTubeUploadRequest,
 )
 from src.api.security import require_admin
-from src.api.services.source_service import SourceService
+from src.api.services.source_service import (
+    SortDirection,
+    SourceService,
+    SourceSortField,
+)
 from src.core.config import get_settings
 
 router = APIRouter()
@@ -136,26 +140,38 @@ def _enforce_size_limit(service: SourceService, source_type: str, *sizes: int | 
 @router.get("", response_model=SourceListResponse)
 def list_sources(
     page: int = Query(1, ge=1),
-    limit: int = Query(120, ge=1, le=2000),
+    limit: int = Query(25, ge=1, le=100),
+    status: str | None = Query(None),
+    source_type: str | None = Query(None),
+    q: str | None = Query(None, max_length=200),
+    sort: SourceSortField = Query("title"),
+    direction: SortDirection = Query("desc", alias="dir"),
     service: SourceService = Depends(get_source_service),
     admin: dict = Depends(require_admin),
 ):
-    """List knowledge-base sources. Reads Qdrant only — no embedding calls.
+    """List knowledge-base sources, filtered, sorted and paged server-side.
 
-    ``total`` is always the full number of sources, independent of ``limit``,
-    so clients can page through everything instead of silently showing only
-    the first page.
+    ``q`` searches titles and authors. ``total`` counts every source matching
+    the filters, independent of ``limit``, so clients can page through all of
+    them. Reads Qdrant only: no embedding calls.
     """
     try:
-        sources = service.list_sources()
+        sources, total = service.query_sources(
+            q=q,
+            status=status,
+            source_type=source_type,
+            sort=sort,
+            direction=direction,
+            page=page,
+            limit=limit,
+        )
     except Exception:
         logger.exception("Unexpected error listing sources")
         raise HTTPException(status_code=500, detail="Failed to list sources") from None
 
-    start = (page - 1) * limit
     return SourceListResponse(
-        sources=[_meta_to_response(source) for source in sources[start : start + limit]],
-        total=len(sources),
+        sources=[_meta_to_response(source) for source in sources],
+        total=total,
         page=page,
         limit=limit,
     )

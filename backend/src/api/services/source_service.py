@@ -9,6 +9,7 @@ import asyncio
 import logging
 import os
 from pathlib import Path
+from typing import Literal
 from uuid import uuid4
 
 from langchain_core.documents import Document
@@ -17,6 +18,9 @@ from src.core.chunker import SmartChunker
 from src.core.config import get_settings
 from src.core.loaders import LoaderRegistry
 from src.core.vector_store import KnowledgeBase, get_shared_knowledge_base
+
+SourceSortField = Literal["title", "source_type", "publication_date", "status", "chunk_count"]
+SortDirection = Literal["asc", "desc"]
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +87,27 @@ class SourceService:
             source["chunk_count"] = self.kb.chunk_count(source.get("source_id", ""))
             source.setdefault("status", "indexed")
         return sources
+
+    def query_sources(
+        self,
+        *,
+        q: str | None = None,
+        status: str | None = None,
+        source_type: str | None = None,
+        sort: SourceSortField = "title",
+        direction: SortDirection = "desc",
+        page: int = 1,
+        limit: int = 25,
+    ) -> tuple[list[dict], int]:
+        """Return one page of sources matching the filters, and how many match.
+
+        Filtering, sorting and paging happen here so the client only receives
+        the page it shows; ``total`` counts every match, not just the page.
+        """
+        sources = filter_sources(self.list_sources(), q=q, status=status, source_type=source_type)
+        sort_sources(sources, sort, direction)
+        start = (page - 1) * limit
+        return sources[start : start + limit], len(sources)
 
     def get_source(self, source_id: str) -> dict | None:
         meta = self.kb.get_source(source_id)
@@ -161,7 +186,10 @@ class SourceService:
         sources = self.kb.list_sources()
         by_status = {"indexed": 0, "processing": 0, "error": 0}
         incomplete = 0
+        by_type: dict[str, int] = {}
         for source in sources:
+            source_type = source.get("source_type") or "other"
+            by_type[source_type] = by_type.get(source_type, 0) + 1
             status = source.get("status") or "indexed"
             by_status[status] = by_status.get(status, 0) + 1
             if status == "indexed" and (not source.get("title") or not source.get("description")):
@@ -176,6 +204,7 @@ class SourceService:
             "processing_sources": by_status["processing"],
             "error_sources": by_status["error"],
             "incomplete_metadata": incomplete,
+            "sources_by_type": by_type,
         }
 
     # ── Ingestion (load -> chunk) ─────────────────────────────────────────────
@@ -282,3 +311,41 @@ class SourceService:
             "status": status,
             "error_message": "",
         }
+
+
+# ── Listing helpers ───────────────────────────────────────────────────────────
+
+
+def filter_sources(
+    sources: list[dict],
+    *,
+    q: str | None = None,
+    status: str | None = None,
+    source_type: str | None = None,
+) -> list[dict]:
+    """Keep sources matching every given filter; ``q`` searches title and authors."""
+    needle = (q or "").strip().lower()
+
+    def matches(source: dict) -> bool:
+        if status and source.get("status") != status:
+            return False
+        if source_type and source.get("source_type") != source_type:
+            return False
+        if needle:
+            title = str(source.get("title") or "").lower()
+            authors = (str(author).lower() for author in source.get("authors") or [])
+            return needle in title or any(needle in author for author in authors)
+        return True
+
+    return [source for source in sources if matches(source)]
+
+
+def sort_sources(sources: list[dict], field: SourceSortField, direction: SortDirection) -> None:
+    """Sort *sources* in place; missing values sort as empty (or 0 for counts)."""
+
+    def key(source: dict) -> int | str:
+        if field == "chunk_count":
+            return int(source.get("chunk_count") or 0)
+        return str(source.get(field) or "").lower()
+
+    sources.sort(key=key, reverse=direction == "desc")

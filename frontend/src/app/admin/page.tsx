@@ -53,7 +53,7 @@ export default function AdminDashboardPage() {
       try {
         const [statsData, sourcesData, userStatsData] = await Promise.all([
           api.dashboard.stats(),
-          api.sources.list(1, 5),
+          api.sources.list({ page: 1, limit: 5 }),
           api.users.stats(),
         ]);
         setStats(statsData);
@@ -67,15 +67,14 @@ export default function AdminDashboardPage() {
     })();
   }, []);
 
-  // Derive sources-by-type breakdown from recent sources (best we can do
-  // without a dedicated endpoint — the full list is available on the Sources page).
-  const indexedSources = recentSources.filter((s) => s.status === 'indexed');
-  const sourcesByType = indexedSources.length > 0
+  // Sources-by-type breakdown comes from the stats endpoint — accurate for
+  // the whole knowledge base (not just the recent sample).
+  const sourcesByType = stats
     ? Object.entries(SOURCE_TYPE_CONFIG)
         .map(([type, config]) => ({
           type,
           label: config.label,
-          count: indexedSources.filter((s) => s.source_type === type).length,
+          count: stats.sources_by_type?.[type] ?? 0,
           Icon: typeIcons[type],
           color: config.color,
         }))

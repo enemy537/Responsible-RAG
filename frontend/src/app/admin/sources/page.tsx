@@ -1,64 +1,137 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminShell } from '@/components/layout/AdminShell';
 import { AdminGuard } from '@/components/AuthGuard';
 import { SourceTable } from '@/components/admin/SourceTable';
-import { api, type SourceResponseDTO } from '@/lib/api';
+import { api, type SourceResponseDTO, type SourceSortField } from '@/lib/api';
 import { toErrorMessage } from '@/lib/errors';
 
-/** Matches the API's upper bound on ``limit`` for one request. */
-const MAX_SOURCES_PER_REQUEST = 2000;
-const SOURCES_FETCH_LIMIT = 500;
+// Page sizes offered in the table's "rows per page" selector.
+// The page size is user-selectable; these are the available choices,
+// not a hard cap on what can be displayed.
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
+const DEFAULT_PAGE_SIZE = 25;
 
 export default function SourcesLibraryPage() {
   const [sources, setSources] = useState<SourceResponseDTO[]>([]);
-  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  async function loadSources() {
+  // Server-driven pagination + filters (single source of truth: the API)
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [total, setTotal] = useState(0);
+  const [q, setQ] = useState('');
+  const [debouncedQ, setDebouncedQ] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [sortField, setSortField] = useState<SourceSortField>('publication_date');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Always points at the latest loadSources so the polling interval never
+  // calls a stale closure (e.g. one bound to a previous page).
+  const loadSourcesRef = useRef<() => Promise<void>>(async () => {});
+  // Monotonic sequence: responses from an older request are ignored so an
+  // in-flight poll can't overwrite data for a page the user just navigated to.
+  const requestSeqRef = useRef(0);
+
+  // Debounce the search box so we don't fire a request per keystroke.
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQ(q), 300);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const loadSources = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
     setError(null);
     try {
-      // The endpoint paginates server-side. Fetch a full page, then re-request
-      // with the reported ``total`` when there are more rows than came back -
-      // otherwise the table silently shows only the first page, which is why
-      // the list appeared short and the newest sources were unreachable.
-      const first = await api.sources.list(1, SOURCES_FETCH_LIMIT);
-      const data =
-        first.total > first.sources.length
-          ? await api.sources.list(1, Math.min(first.total, MAX_SOURCES_PER_REQUEST))
-          : first;
+      const data = await api.sources.list({
+        page,
+        limit: pageSize,
+        q: debouncedQ.trim() || undefined,
+        sourceType: typeFilter === 'all' ? undefined : typeFilter,
+        sort: sortField,
+        dir: sortDir,
+      });
+      if (seq !== requestSeqRef.current) return; // stale response — ignore
       setSources(data.sources);
       setTotal(data.total);
     } catch (err) {
+      if (seq !== requestSeqRef.current) return;
       setError(toErrorMessage(err, 'Failed to load sources'));
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) setLoading(false);
     }
-  }
+  }, [page, pageSize, debouncedQ, typeFilter, sortField, sortDir]);
 
+  // Keep the ref pointing at the latest loadSources so the polling
+  // interval never calls a stale closure (e.g. from a previous page).
+  useEffect(() => {
+    loadSourcesRef.current = loadSources;
+  }, [loadSources]);
+
+  // Fetch whenever page / page-size / filters / sort change.
   useEffect(() => {
     loadSources();
-    return () => {
-      if (pollingRef.current) clearInterval(pollingRef.current);
-    };
-  }, []);
+  }, [loadSources]);
 
-  // Poll while any source is processing
+  // If the current page is now past the last page (e.g. after a delete),
+  // fall back to the last valid page.
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
+  // Poll while any source on the current page is processing. The interval
+  // always calls the *latest* loadSources (via ref) so polling keeps using
+  // the page the user is currently viewing.
   useEffect(() => {
     const hasProcessing = sources.some((s) => s.status === 'processing');
     if (hasProcessing && !pollingRef.current) {
-      pollingRef.current = setInterval(loadSources, 3000);
+      pollingRef.current = setInterval(() => loadSourcesRef.current(), 3000);
     } else if (!hasProcessing && pollingRef.current) {
       clearInterval(pollingRef.current);
       pollingRef.current = null;
     }
   }, [sources]);
+
+  // Clean up the poll interval when leaving the page.
+  useEffect(() => {
+    return () => {
+      if (pollingRef.current) clearInterval(pollingRef.current);
+      pollingRef.current = null;
+    };
+  }, []);
+
+  const handleSearchChange = (value: string) => {
+    setQ(value);
+    setPage(1);
+  };
+
+  const handleTypeFilterChange = (value: string) => {
+    setTypeFilter(value);
+    setPage(1);
+  };
+
+  const handleSortChange = (field: SourceSortField) => {
+    if (sortField === field) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortField(field);
+      setSortDir('asc');
+    }
+    setPage(1);
+  };
+
+  const handlePageChange = (p: number) => setPage(p);
+
+  const handlePageSizeChange = (n: number) => {
+    setPageSize(n);
+    setPage(1);
+  };
 
   return (
     <AdminGuard>
@@ -102,8 +175,7 @@ export default function SourcesLibraryPage() {
 
         {/* Source table */}
         {!loading && !error && (
-          <>
-            <SourceTable
+          <SourceTable
             sources={sources.map(s => ({
               id: s.id,
               title: s.title,
@@ -122,16 +194,22 @@ export default function SourcesLibraryPage() {
               errorMessage: s.error_message,
               chunkCount: s.chunk_count,
             }))}
+            total={total}
+            page={page}
+            pageSize={pageSize}
+            totalPages={totalPages}
+            pageSizeOptions={[...PAGE_SIZE_OPTIONS]}
+            search={q}
+            typeFilter={typeFilter}
+            sortField={sortField}
+            sortDir={sortDir}
+            onSearchChange={handleSearchChange}
+            onTypeFilterChange={handleTypeFilterChange}
+            onSortChange={handleSortChange}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
             onRefresh={loadSources}
           />
-
-            {total > sources.length && (
-              <p className="text-sm text-amber-600">
-                Showing the first {sources.length} of {total} sources. Narrow the list with
-                search, or page through the API for the rest.
-              </p>
-            )}
-          </>
         )}
       </div>
     </AdminShell>

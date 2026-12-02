@@ -52,3 +52,6 @@ class StatsResponse(BaseModel):
     total_users: int = Field(0, description="Total registered users.")
     incomplete_metadata: int = Field(0, description="Sources missing required fields.")
     unresolved_alerts: int = Field(0, description="Number of unresolved system alerts.")
+    sources_by_type: dict[str, int] = Field(
+        default_factory=dict, description="Count of sources per source_type.",
+    )

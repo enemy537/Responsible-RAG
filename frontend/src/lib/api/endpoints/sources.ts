@@ -3,6 +3,7 @@
 import { apiRequest, apiUpload } from '../client';
 import type {
   SourceCreateRequestDTO,
+  SourceListParams,
   SourceListResponseDTO,
   SourceResponseDTO,
   SourceUpdateRequestDTO,
@@ -13,14 +14,16 @@ import type {
 } from '../types/source';
 
 export const sourceEndpoints = {
-  /** List sources, optionally filtered by status. */
-  list: (page = 1, limit = 20, status?: string) => {
-    const params = new URLSearchParams({
-      page: String(page),
-      limit: String(limit),
-    });
-    if (status) params.set('status', status);
-    return apiRequest<SourceListResponseDTO>('GET', `/admin/sources?${params}`);
+  /** List one page of sources, filtered and sorted server-side. */
+  list: (params: SourceListParams = {}) => {
+    const { page = 1, limit = 25, status, sourceType, q, sort, dir } = params;
+    const query = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (status) query.set('status', status);
+    if (sourceType) query.set('source_type', sourceType);
+    if (q) query.set('q', q);
+    if (sort) query.set('sort', sort);
+    if (dir) query.set('dir', dir);
+    return apiRequest<SourceListResponseDTO>('GET', `/admin/sources?${query}`);
   },
 
   /** Get a single source. */

@@ -48,11 +48,15 @@ services:
     volumes:
       # Host-backed persistence: data survives container restarts & rebuilds.
       # Must exist and be EMPTY for the init script below to run.
+      # Provision this directory with: scripts/provision-storage.sh
       - ../storage/mongo/data:/data/db
       # First-run bootstrap: creates the application user inside the
       # application database. Only executed while /data/db is empty.
       - ./docker/mongo-init.js:/docker-entrypoint-initdb.d/01-init.js:ro
-
+      # Handles rough restores (WiredTiger files copied in from another
+      # machine): init scripts are skipped then, so it ensures the app user.
+      - ./docker/mongo-entrypoint-wrapper.sh:/entrypoint-wrapper.sh:ro
+    entrypoint: ["/bin/bash", "/entrypoint-wrapper.sh"]
     healthcheck:
       # Liveness only. `ping` needs no credentials, so a wrong application
       # password can no longer mask whether mongod itself has started.
@@ -124,6 +128,8 @@ services:
       # Real SMTP credentials in .env always take precedence.
       SMTP_DEV_HOST: ${SMTP_DEV_HOST:-mailpit}
       SMTP_DEV_PORT: ${SMTP_DEV_PORT:-1025}
+      # Connect to the in-stack TEI embedding service (overrides .env's remote URL)
+      LOCAL_EMBEDDING_URL: http://tei:8080/embed
     volumes:
       # All data dirs live outside the project tree (../storage/) to avoid
       # git tracking.  The app looks for them at ../storage/<name> which
@@ -136,6 +142,9 @@ services:
         condition: service_healthy
       qdrant:
         condition: service_started
+      # Backend starts only after TEI is fully ready (model loaded, serving)
+      tei:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://localhost:8000/api/v1/health"]
       interval: 30s
@@ -145,3 +154,36 @@ services:
     # Run as appuser (UID 1000). Make sure ../storage/* directories are owned by 1000:1000
     # on the host (run: sudo chown -R 1000:1000 ..//storage).
     user: "1000:1000"
+
+  # ---------------------------------------------------------------------------
+  # Embedding service — Text Embeddings Inference (TEI)
+  # Self-hosted so the backend doesn't depend on an external TEI endpoint.
+  # The backend reaches it at http://tei:8080/embed on the compose network.
+  # ---------------------------------------------------------------------------
+  tei:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-latest
+    container_name: rag-tei
+    restart: unless-stopped
+    # Internal only — the backend reaches TEI at http://tei:8080/embed on the
+    # compose network. No host port is published (keeps prod from exposing it).
+    environment:
+      # Optional — helps with HF rate limits for public models; required for gated ones
+      HF_TOKEN: ${HUGGINGFACEHUB_API_TOKEN:-}
+    command:
+      - --model-id
+      - ${EMBEDDING_MODEL:-BAAI/bge-large-en-v1.5}
+      - --port
+      - "8080"
+      - --huggingface-hub-cache
+      - /data
+    volumes:
+      # Persist the downloaded model across restarts/rebuilds
+      - ../storage/tei-cache:/data
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # Long start_period: on cold start the model must download + load on CPU
+      # (can take several minutes) before /health reports ready.
+      start_period: 300s

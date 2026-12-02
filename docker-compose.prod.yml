@@ -49,6 +49,17 @@ services:
       # Never fall back to the dev mail catcher: without real SMTP credentials
       # verification links are only logged.
       SMTP_DEV_HOST: ""
+      # Embeddings are served by the REMOTE TEI instance (158.23.165.185:8080),
+      # not by an in-stack container. This overrides the dev value
+      # (http://tei:8080/embed) set in the base docker-compose.yml.
+      LOCAL_EMBEDDING_URL: http://158.23.165.185:8080/embed
+    # Prod does NOT run the local embedding service — the backend reaches the
+    # remote TEI host instead. Mark the in-stack tei dependency (defined in the
+    # base file) as required:false so it is skipped when tei is excluded below.
+    depends_on:
+      tei:
+        condition: service_healthy
+        required: false
     # Production resource limits — no GPU, minimal memory footprint
     deploy:
       resources:
@@ -58,6 +69,14 @@ services:
         reservations:
           cpus: "0.5"
           memory: "512M"
+
+  # Production does NOT run an in-stack embedding service — embeddings come
+  # from the remote TEI server at http://158.23.165.185:8080 (see backend's
+  # LOCAL_EMBEDDING_URL above). The tei service stays defined (so plain dev
+  # `docker compose up` in docker-compose.yml is unchanged) but is pinned to a
+  # profile that is never enabled in production, excluding it from the stack.
+  tei:
+    profiles: ["never-started"]
 
   # Production Qdrant — no gRPC port exposed, resource limits
   qdrant:

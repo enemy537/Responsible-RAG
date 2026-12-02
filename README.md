@@ -67,7 +67,16 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### 3b. Run via Docker
 
-Build and start the dev stack (MongoDB, Qdrant, backend, frontend):
+First, prepare the host storage directory (the stack keeps persistent data in
+`../storage/`, outside the git repo):
+
+```bash
+./scripts/provision-storage.sh          # creates the dirs
+sudo -E ./scripts/provision-storage.sh  # recommended: also fixes ownership
+```
+
+Then build and start the dev stack (MongoDB, Qdrant, backend, frontend, TEI
+embeddings):
 
 ```bash
 docker compose up --build
@@ -83,7 +92,7 @@ command below if you need to test through the proxy.
 
 ## Docker Compose Reference
 
-The stack consists of five services:
+The stack consists of six services:
 
 | Service   | Container         | Port(s)   | Tech                             |
 |-----------|-------------------|-----------|----------------------------------|
@@ -92,6 +101,7 @@ The stack consists of five services:
 | MongoDB   | `rag-mongo`       | 27017     | MongoDB 7 (host-persisted)       |
 | Frontend  | `rag-frontend`    | 3000      | Vite + React (nginx)             |
 | Backend   | `rag-backend`     | 8000      | FastAPI (Python)                 |
+| Embedding | `rag-tei`         | internal  | Text Embeddings Inference — **dev stack only** |
 
 > **Note:** Both datastores are persisted on the host, outside the repo, so they survive `docker compose down`, rebuilds and image upgrades:
 >
@@ -99,15 +109,18 @@ The stack consists of five services:
 > * Qdrant — `../storage/qdrant` → `/qdrant/storage`
 >
 > `docker/mongo-init.js` runs only while `/data/db` is **empty** (MongoDB's own rule): it creates the app user, the collections and the indexes. On an existing data directory it is skipped, so it can never modify live data.
+>
+> For a rough restore (raw WiredTiger files copied in from another machine) the init script is skipped, so `docker/mongo-entrypoint-wrapper.sh` ensures the app user exists before MongoDB starts. Create `../storage/` with `scripts/provision-storage.sh` before the first `docker compose up`.
 
 > **Dev vs prod:** Caddy is only defined in `docker-compose.prod.yml`. Plain
-> `docker compose up` therefore starts four services and never touches ports 80/443 —
+> `docker compose up` therefore never starts Caddy and never touches ports 80/443 —
 > useful when the machine already runs another web server.
 >
 > | | Dev | Prod |
 > |---|---|---|
 > | Command | `docker compose up --build -d` | `docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d` |
 > | Reverse proxy | none — use `:3000` / `:8000` | Caddy on 80/443, TLS for `${DOMAIN}` |
+> | Embeddings | in-stack TEI (`rag-tei`) | remote, per `EMBEDDING_PROVIDER` / `LOCAL_EMBEDDING_URL` |
 > | Datastores | host-persisted | host-persisted (same paths) |
 
 Releases are automated with GitHub Actions (CI on every pull request, SSH deploy with an
@@ -184,13 +197,16 @@ MONGO_RESTORE_NETWORK=responsible-rag_default MONGO_RESTORE_URI=mongodb://mongo:
 
 ```
 rag-chatbot/
-├── docker-compose.yml             # Orchestrates MongoDB + frontend + backend
+├── docker-compose.yml             # Dev stack: Mongo + Qdrant + backend + frontend + TEI + Mailpit
+├── docker-compose.prod.yml        # Production overrides (Caddy, URLs, resources, no TEI)
 ├── .env.example                   # Copy to .env and configure
 │
-├── data/
-│   └── mongo/
-│       ├── init.js                # First-run DB/user/index creation
-│       └── ...                    # MongoDB data files (gitignored)
+├── docker/
+│   ├── mongo-init.js              # First-run DB/user/index creation (mounted ro)
+│   └── mongo-entrypoint-wrapper.sh # Ensures the app user after rough restores
+│
+├── scripts/
+│   └── provision-storage.sh       # Creates ../storage/ dirs + ownership
 │
 ├── backend/
 │   ├── Dockerfile                 # Multi-stage build (uv + hatchling)

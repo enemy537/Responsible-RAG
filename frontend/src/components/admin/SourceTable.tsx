@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   FileText,
@@ -57,7 +57,7 @@ import {
 import { ProcessingStatus } from '@/components/admin/ProcessingStatus';
 import type { Source, SourceType } from '@/types/source';
 import { SOURCE_TYPE_CONFIG } from '@/types/source';
-import { api } from '@/lib/api';
+import { api, type SourceSortField } from '@/lib/api';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -69,86 +69,50 @@ const typeIcons: Record<SourceType, React.ElementType> = {
   youtube: Youtube,
 };
 
-type SortField = 'title' | 'type' | 'publicationDate';
-type SortDir = 'asc' | 'desc';
-
-const ITEMS_PER_PAGE = 10;
-
 interface SourceTableProps {
   sources: Source[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  pageSizeOptions?: number[];
+  search: string;
+  typeFilter: string;
+  sortField: SourceSortField;
+  sortDir: 'asc' | 'desc';
+  onSearchChange: (value: string) => void;
+  onTypeFilterChange: (value: string) => void;
+  onSortChange: (field: SourceSortField) => void;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
   onRefresh?: () => void;
 }
 
-export function SourceTable({ sources, onRefresh }: SourceTableProps) {
+export function SourceTable({
+  sources,
+  total,
+  page,
+  pageSize,
+  totalPages,
+  pageSizeOptions = [10, 25, 50, 100],
+  search,
+  typeFilter,
+  sortField,
+  sortDir,
+  onSearchChange,
+  onTypeFilterChange,
+  onSortChange,
+  onPageChange,
+  onPageSizeChange,
+  onRefresh,
+}: SourceTableProps) {
   const navigate = useNavigate();
-  const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState<string>('all');
-  const [sortField, setSortField] = useState<SortField>('publicationDate');
-  const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [page, setPage] = useState(1);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  // Filter and sort
-  const filtered = useMemo(() => {
-    let result = [...sources];
-
-    // Search
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      result = result.filter(
-        (s) =>
-          s.title.toLowerCase().includes(q) ||
-          s.authors.some((a) => a.toLowerCase().includes(q))
-      );
-    }
-
-    // Type filter
-    if (typeFilter !== 'all') {
-      result = result.filter((s) => s.type === typeFilter);
-    }
-
-    // Sort
-    result.sort((a, b) => {
-      let cmp = 0;
-      switch (sortField) {
-        case 'title':
-          cmp = a.title.localeCompare(b.title);
-          break;
-        case 'type':
-          cmp = a.type.localeCompare(b.type);
-          break;
-        case 'publicationDate':
-          cmp = (a.publicationDate || '').localeCompare(b.publicationDate || '');
-          break;
-      }
-      return sortDir === 'asc' ? cmp : -cmp;
-    });
-
-    return result;
-  }, [sources, search, typeFilter, sortField, sortDir]);
-
-  // Pagination
-  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
-  const currentPage = Math.min(page, totalPages);
-  const paged = filtered.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
-
-  const toggleSort = useCallback(
-    (field: SortField) => {
-      if (sortField === field) {
-        setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-      } else {
-        setSortField(field);
-        setSortDir('asc');
-      }
-    },
-    [sortField]
-  );
-
-  const renderSortIcon = (field: SortField) => {
+  // Sorting is handled server-side — these helpers only render state and
+  // forward changes to the parent (which re-fetches from the API).
+  const renderSortIcon = (field: SourceSortField) => {
     if (sortField !== field) return <ArrowUpDown className="w-3 h-3 ml-1 opacity-40" />;
     return sortDir === 'asc' ? (
       <ArrowUp className="w-3 h-3 ml-1" />
@@ -158,14 +122,14 @@ export function SourceTable({ sources, onRefresh }: SourceTableProps) {
   };
 
   const allSelected =
-    paged.length > 0 && paged.every((s) => selectedIds.has(s.id));
-  const someSelected = paged.some((s) => selectedIds.has(s.id)) && !allSelected;
+    sources.length > 0 && sources.every((s) => selectedIds.has(s.id));
+  const someSelected = sources.some((s) => selectedIds.has(s.id)) && !allSelected;
 
   const toggleAll = () => {
     if (allSelected) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(paged.map((s) => s.id)));
+      setSelectedIds(new Set(sources.map((s) => s.id)));
     }
   };
 
@@ -216,19 +180,13 @@ export function SourceTable({ sources, onRefresh }: SourceTableProps) {
           <Input
             placeholder="Search by title or author..."
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => onSearchChange(e.target.value)}
             className="pl-9"
           />
         </div>
         <Select
           value={typeFilter}
-          onValueChange={(v) => {
-            setTypeFilter(v);
-            setPage(1);
-          }}
+          onValueChange={onTypeFilterChange}
         >
           <SelectTrigger className="w-full sm:w-[180px]">
             <SelectValue placeholder="All types" />
@@ -255,7 +213,7 @@ export function SourceTable({ sources, onRefresh }: SourceTableProps) {
       </div>
 
       {/* Table */}
-      {paged.length === 0 ? (
+      {sources.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
             <FileText className="w-8 h-8 text-muted-foreground" />
@@ -300,7 +258,7 @@ export function SourceTable({ sources, onRefresh }: SourceTableProps) {
                   <TableHead>
                     <button
                       className="flex items-center gap-0.5 hover:text-foreground transition-colors"
-                      onClick={() => toggleSort('title')}
+                      onClick={() => onSortChange('title')}
                     >
                       Title {renderSortIcon('title')}
                     </button>
@@ -308,18 +266,18 @@ export function SourceTable({ sources, onRefresh }: SourceTableProps) {
                   <TableHead>
                     <button
                       className="flex items-center gap-0.5 hover:text-foreground transition-colors"
-                      onClick={() => toggleSort('type')}
+                      onClick={() => onSortChange('source_type')}
                     >
-                      Type {renderSortIcon('type')}
+                      Type {renderSortIcon('source_type')}
                     </button>
                   </TableHead>
                   <TableHead className="hidden md:table-cell">Authors</TableHead>
                   <TableHead className="hidden lg:table-cell">
                     <button
                       className="flex items-center gap-0.5 hover:text-foreground transition-colors"
-                      onClick={() => toggleSort('publicationDate')}
+                      onClick={() => onSortChange('publication_date')}
                     >
-                      Published {renderSortIcon('publicationDate')}
+                      Published {renderSortIcon('publication_date')}
                     </button>
                   </TableHead>
                   <TableHead>Status</TableHead>
@@ -328,7 +286,7 @@ export function SourceTable({ sources, onRefresh }: SourceTableProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {paged.map((source) => {
+                {sources.map((source) => {
                   const TypeIcon = typeIcons[source.type];
                   const typeConfig = SOURCE_TYPE_CONFIG[source.type];
                   return (
@@ -413,29 +371,43 @@ export function SourceTable({ sources, onRefresh }: SourceTableProps) {
           </div>
 
           {/* Pagination */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
-              Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–
-              {Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} of{' '}
-              {filtered.length} sources
+              Showing {total === 0 ? 0 : (page - 1) * pageSize + 1}–
+              {Math.min(page * pageSize, total)} of {total} sources
             </p>
             <div className="flex items-center gap-2">
+              <Select
+                value={String(pageSize)}
+                onValueChange={(v) => onPageSizeChange(Number(v))}
+              >
+                <SelectTrigger className="w-[130px]" aria-label="Rows per page">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {pageSizeOptions.map((n) => (
+                    <SelectItem key={n} value={String(n)}>
+                      {n} per page
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Button
                 variant="outline"
                 size="sm"
-                disabled={currentPage <= 1}
-                onClick={() => setPage((p) => p - 1)}
+                disabled={page <= 1}
+                onClick={() => onPageChange(page - 1)}
               >
                 Previous
               </Button>
               <span className="text-sm text-muted-foreground">
-                Page {currentPage} of {totalPages}
+                Page {page} of {totalPages}
               </span>
               <Button
                 variant="outline"
                 size="sm"
-                disabled={currentPage >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
+                disabled={page >= totalPages}
+                onClick={() => onPageChange(page + 1)}
               >
                 Next
               </Button>

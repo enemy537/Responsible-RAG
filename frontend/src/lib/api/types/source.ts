@@ -21,9 +21,31 @@ export interface SourceResponseDTO {
 
 export interface SourceListResponseDTO {
   sources: SourceResponseDTO[];
+  /** Every source matching the filters, not just this page. */
   total: number;
   page: number;
   limit: number;
+}
+
+/** Fields the source list can be sorted by (validated by the API). */
+export type SourceSortField =
+  | 'title'
+  | 'source_type'
+  | 'publication_date'
+  | 'status'
+  | 'chunk_count';
+
+/** Query for one page of the source list; filtering happens server-side. */
+export interface SourceListParams {
+  page?: number;
+  /** Page size, 1-100. */
+  limit?: number;
+  status?: string;
+  sourceType?: string;
+  /** Free-text search over titles and authors. */
+  q?: string;
+  sort?: SourceSortField;
+  dir?: 'asc' | 'desc';
 }
 
 export interface SourceCreateRequestDTO {
@@ -102,4 +124,6 @@ export interface StatsResponseDTO {
   embedding_cooldown_remaining_seconds: number;
   /** Number of unresolved system alerts. */
   unresolved_alerts: number;
+  /** Count of sources per source_type (e.g. { pdf: 40, webpage: 12 }). */
+  sources_by_type: Record<string, number>;
 }
