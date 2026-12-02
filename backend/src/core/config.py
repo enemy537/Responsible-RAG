@@ -15,6 +15,7 @@ Usage
 
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -97,11 +98,13 @@ class Settings(BaseSettings):
                                            # trigger recursive fallback
 
     # ── Retrieval ─────────────────────────────────────────────────────────────
-    retrieval_candidate_k: int = 20        # candidates per side (dense, BM25) before scoring
+    # Every chunk whose fused relevance clears the floor is returned: no cap.
     retrieval_min_relevance: float = 0.40  # floor on fused relevance in [0,1]; embedding-model dependent
-    retrieval_max_docs: int = 10           # never send more than this
-    vec_weight: float = 0.7                # relative weights; normalised by their sum
-    bm25_weight: float = 0.3
+    # Relative weights, normalised by their sum. The dense weight must be
+    # positive: the cosine cutoff pushed into Qdrant is derived from it.
+    vec_weight: float = Field(default=0.7, gt=0)
+    bm25_weight: float = Field(default=0.3, ge=0)
+
 
     # ── Conversation memory ───────────────────────────────────────────────────
     memory_window_tokens: int = 2000       # roll the window past this budget

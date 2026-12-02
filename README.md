@@ -6,7 +6,7 @@ A **Retrieval-Augmented Generation (RAG)** chatbot tailored for Canadian academi
 
 ## Features
 
-- **Hybrid retrieval** — cosine similarity and BM25 term coverage are fused into one relevance score (70/30 by default), a relevance floor is applied, and up to N documents are returned (possibly none, in which case the model answers without citations)
+- **Hybrid retrieval** — cosine similarity and BM25 term coverage are fused into one relevance score (70/30 by default), a relevance floor is applied (pushed into Qdrant as a score threshold), and every document above it is returned with no maximum (possibly none, in which case the model answers without citations)
 - **Smart chunking** — semantic-first via `SemanticChunker`, with automatic recursive fallback
 - **Population profiles** — four research-cited system-prompt personas (`RAGPopulation`)
 - **Cloud embeddings** — Hugging Face Inference API (same BAAI/bge-large-en-v1.5 model, zero local deps)
@@ -234,9 +234,7 @@ All settings live in `.env`.  See `.env.example` for the full annotated list.
 | `EMBEDDING_DEVICE` | `CPU` | `CPU` \| `NPU` \| `GPU` |
 | `USE_NOMIC` | `false` | Switch to Nomic Embed backend |
 | `USE_SEMANTIC_CHUNKING` | `true` | Disable to always use recursive splitter |
-| `RETRIEVAL_CANDIDATE_K` | `20` | Candidates fetched per side (vector, BM25) before scoring |
 | `RETRIEVAL_MIN_RELEVANCE` | `0.40` | Fused relevance floor in [0,1]; depends on the embedding model, recalibrate if `EMBEDDING_MODEL` changes |
-| `RETRIEVAL_MAX_DOCS` | `10` | Maximum documents returned (may be fewer, or none) |
 | `VEC_WEIGHT` | `0.7` | Relative weight of cosine similarity in the fused score |
 | `BM25_WEIGHT` | `0.3` | Relative weight of BM25 term coverage in the fused score |
 | `MONGO_URI` | — | MongoDB connection string (local Docker or external) |

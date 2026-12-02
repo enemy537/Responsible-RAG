@@ -51,11 +51,13 @@ def make_kb(client):
 def test_request_count_and_include_ids_filter():
     client = FakeClient(responses=[[pt(1, 0.5, "a")]])
     kb = make_kb(client)
-    kb.dense_search("q", 5)
+    kb.dense_search("q", min_score=0.5, limit=5)
     assert len(client.calls[0][1]) == 1
 
     client = FakeClient(responses=[[pt(1, 0.5, "a")], []])
-    make_kb(client).dense_search("q", 5, include_ids=["x", "y"])
+    make_kb(client).dense_search(
+        "q", min_score=0.5, limit=5, include_ids=["x", "y"], include_min_score=0.2
+    )
     name, reqs = client.calls[0]
     assert name == "c" and len(reqs) == 2
     cond = reqs[1].filter.must[0]
@@ -63,22 +65,32 @@ def test_request_count_and_include_ids_filter():
     assert reqs[1].limit == 2 and reqs[0].limit == 5
 
 
+def test_score_thresholds_are_sent_to_qdrant():
+    client = FakeClient(responses=[[], []])
+    make_kb(client).dense_search(
+        "q", min_score=0.57, limit=9, include_ids=["x"], include_min_score=0.14
+    )
+    dense, by_id = client.calls[0][1]
+    assert dense.score_threshold == 0.57
+    assert by_id.score_threshold == 0.14
+
+
 def test_duplicate_point_appears_once():
     client = FakeClient(responses=[[pt(1, 0.5, "a")], [pt(1, 0.5, "a"), pt(2, 0.2, "b")]])
-    hits = make_kb(client).dense_search("q", 5, include_ids=["1", "2"])
+    hits = make_kb(client).dense_search("q", min_score=0, limit=5, include_ids=["1", "2"])
     assert [d.id for d, _ in hits] == ["1", "2"]
 
 
 def test_sorted_by_score_with_string_ids():
     client = FakeClient(responses=[[pt(1, 0.2, "a"), pt(2, 0.9, "b", source_id="s")]])
-    hits = make_kb(client).dense_search("q", 5)
+    hits = make_kb(client).dense_search("q", min_score=0, limit=5)
     assert [(d.id, s) for d, s in hits] == [("2", 0.9), ("1", 0.2)]
     assert hits[0][0].metadata == {"source_id": "s"}
 
 
 def test_blank_points_dropped():
     client = FakeClient(responses=[[pt(1, 0.9, ""), pt(2, 0.8, "  \n"), pt(3, 0.1, "ok")]])
-    hits = make_kb(client).dense_search("q", 5)
+    hits = make_kb(client).dense_search("q", min_score=0, limit=5)
     assert [d.id for d, _ in hits] == ["3"]
 
 

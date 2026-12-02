@@ -9,9 +9,18 @@ Every candidate is scored on two absolute scales in [0, 1]:
 ``relevance = wv * dense + wb * keyword`` with the weights normalised to sum
 to 1. A document is kept when ``relevance >= retrieval_min_relevance``.
 
-The result is "up to n": **however many documents clear the bar (possibly
-none), never more than ``retrieval_max_docs``**. An empty result is a valid
-outcome; callers then answer without retrieved context.
+The result is "0 to n": **every document that clears the bar, possibly
+none, with no maximum**. An empty result is a valid outcome; callers then
+answer without retrieved context.
+
+Because the fusion is linear, the bar translates exactly into a cosine
+cutoff that Qdrant applies server-side (``score_threshold``): a chunk with
+keyword score ``kw`` can only pass with ``cosine >= (floor - wb * kw) / wv``.
+So the search is exhaustive without a candidate ``k``: chunks with no keyword
+match come from one thresholded dense query, and every keyword match is
+scored by id. Rank fusion (RRF, as in LangChain's ``EnsembleRetriever`` or
+Qdrant hybrid mode) cannot do this, because its scores are ranks, not
+relevance.
 """
 
 import logging
@@ -29,6 +38,10 @@ from src.core.vector_store import KnowledgeBase
 logger = logging.getLogger(__name__)
 
 _TOKEN = re.compile(r"\w+")
+
+# Qdrant and Python can round the same cosine differently; widening the
+# server-side cutoff by this much means only the exact check below decides.
+_THRESHOLD_SLACK = 1e-6
 
 
 def tokenize(text: str) -> list[str]:
@@ -50,7 +63,8 @@ class _KeywordIndex:
     """BM25 index over a snapshot of the corpus."""
 
     def __init__(self, documents: list[Document]) -> None:
-        self._ids = [d.id for d in documents]
+        # KnowledgeBase always sets ids (the Qdrant point id).
+        self._ids: list[str] = [str(d.id) for d in documents]
         # BM25Okapi divides by zero on an empty corpus.
         self._bm25 = (
             BM25Okapi([tokenize(d.page_content) for d in documents])
@@ -58,8 +72,8 @@ class _KeywordIndex:
             else None
         )
 
-    def search(self, tokens: list[str], k: int) -> dict[str, float]:
-        """Return ``{doc_id: coverage}`` for the top *k* chunks matching *tokens*."""
+    def search(self, tokens: list[str]) -> dict[str, float]:
+        """Return ``{doc_id: coverage}`` for every chunk matching *tokens*."""
         bm25 = self._bm25
         if bm25 is None or not tokens:
             return {}
@@ -72,22 +86,18 @@ class _KeywordIndex:
         if ceiling <= 0:
             return {}
         scores = bm25.get_scores(tokens)
-        top = np.argsort(scores)[::-1][:k]
         return {
             self._ids[i]: min(1.0, float(scores[i]) / ceiling)
-            for i in top
-            if scores[i] > 0
+            for i in np.flatnonzero(scores > 0)
         }
 
 
 class RelevanceRetriever:
-    """Retrieves up to ``max_docs`` relevant documents for a query."""
+    """Retrieves every relevant document for a query (possibly none)."""
 
     def __init__(self, knowledge_base: KnowledgeBase, settings: Settings) -> None:
         self._knowledge_base = knowledge_base
-        self._candidate_k = settings.retrieval_candidate_k
         self._min_relevance = settings.retrieval_min_relevance
-        self._max_docs = settings.retrieval_max_docs
         total = settings.vec_weight + settings.bm25_weight
         self._dense_weight = settings.vec_weight / total
         self._keyword_weight = settings.bm25_weight / total
@@ -100,9 +110,16 @@ class RelevanceRetriever:
     def retrieve_scored(self, query: str) -> list[ScoredDocument]:
         """Return relevant documents with the scores that qualified them."""
         tokens = list(dict.fromkeys(tokenize(query)))
-        keyword = self._keyword_index().search(tokens, self._candidate_k)
+        index, corpus_size = self._keyword_index()
+        keyword = index.search(tokens)
         hits = self._knowledge_base.dense_search(
-            query, self._candidate_k, include_ids=list(keyword)
+            query,
+            min_score=self._cosine_needed(0.0),
+            # The threshold, not the limit, decides; the limit only has to
+            # be large enough to never cut off a chunk that clears it.
+            limit=max(corpus_size, 1),
+            include_ids=list(keyword),
+            include_min_score=self._cosine_needed(max(keyword.values(), default=0.0)),
         )
 
         results: list[ScoredDocument] = []
@@ -114,7 +131,6 @@ class RelevanceRetriever:
                 results.append(ScoredDocument(document, relevance, dense, kw))
 
         results.sort(key=lambda hit: hit.relevance, reverse=True)
-        results = results[: self._max_docs]
         logger.debug(
             "Retrieved %d relevant documents (top relevance %.3f).",
             len(results),
@@ -122,11 +138,17 @@ class RelevanceRetriever:
         )
         return results
 
-    def _keyword_index(self) -> _KeywordIndex:
-        """Return the BM25 index, rebuilding it when the corpus size changed."""
+    def _cosine_needed(self, keyword: float) -> float:
+        """Lowest cosine with which a chunk of this *keyword* score can pass."""
+        needed = (self._min_relevance - self._keyword_weight * keyword) / self._dense_weight
+        return needed - _THRESHOLD_SLACK
+
+    def _keyword_index(self) -> tuple[_KeywordIndex, int]:
+        """Return the BM25 index and the corpus size, rebuilding the index
+        when the size changed."""
         count = self._knowledge_base.count_documents()
         state = self._index_state
         if state is None or state[1] != count:
             index = _KeywordIndex(self._knowledge_base.get_all_documents())
             state = self._index_state = (index, count)
-        return state[0]
+        return state

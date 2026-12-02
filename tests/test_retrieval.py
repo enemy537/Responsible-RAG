@@ -9,6 +9,7 @@ import pytest
 from langchain_core.documents import Document
 from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableLambda
+from pydantic import ValidationError
 
 from src.core.config import Settings
 from src.core.rag_chain import RAGChain
@@ -24,13 +25,18 @@ def make_doc(title: str, content: str, id: str) -> Document:
 
 
 class FakeKnowledgeBase:
-    """In-memory stand-in: ``dense`` maps doc id to a fixed cosine score."""
+    """In-memory stand-in: ``dense`` maps doc id to a fixed cosine score.
+
+    Applies the score thresholds and limit the way Qdrant does.
+    """
 
     def __init__(self, dense: dict[str, float], docs: list[Document]) -> None:
         self.dense = dense
         self.docs = docs
         self.get_all_calls = 0
         self.include_ids: list[str] = []
+        self.min_score: float | None = None
+        self.include_min_score: float | None = None
 
     def get_all_documents(self) -> list[Document]:
         self.get_all_calls += 1
@@ -39,11 +45,16 @@ class FakeKnowledgeBase:
     def count_documents(self) -> int:
         return len(self.docs)
 
-    def dense_search(self, query: str, k: int, include_ids=()):
+    def dense_search(
+        self, query: str, *, min_score, limit, include_ids=(), include_min_score=-1.0
+    ):
         self.include_ids = list(include_ids)
+        self.min_score, self.include_min_score = min_score, include_min_score
         by_id = {doc.id: doc for doc in self.docs if doc.id in self.dense}
-        top = sorted(by_id, key=lambda i: self.dense[i], reverse=True)[:k]
-        wanted = list(dict.fromkeys([*top, *(i for i in include_ids if i in by_id)]))
+        ranked = sorted(by_id, key=lambda i: self.dense[i], reverse=True)
+        top = [i for i in ranked if self.dense[i] >= min_score][:limit]
+        extra = [i for i in include_ids if i in by_id and self.dense[i] >= include_min_score]
+        wanted = list(dict.fromkeys([*top, *extra]))
         return [(by_id[i], self.dense[i]) for i in wanted]
 
 
@@ -73,11 +84,17 @@ class TestRelevanceRetriever:
 
         assert retriever.retrieve("zzz") == []
 
-    def test_never_returns_more_than_max_docs(self):
+    def test_returns_every_relevant_document_without_a_cap(self):
         docs = [make_doc(f"Doc {i}", f"content {i}", f"d{i}") for i in range(30)]
-        retriever, _ = build({d.id: 0.9 for d in docs}, docs, retrieval_max_docs=7)
+        retriever, _ = build({d.id: 0.9 for d in docs}, docs)
 
-        assert len(retriever.retrieve("zzz")) == 7
+        assert len(retriever.retrieve("zzz")) == 30
+
+    def test_results_are_ordered_by_relevance(self):
+        docs = [make_doc(f"Doc {i}", f"content {i}", f"d{i}") for i in range(3)]
+        retriever, _ = build({"d0": 0.6, "d1": 0.9, "d2": 0.75}, docs)
+
+        assert [d.id for d in retriever.retrieve("zzz")] == ["d1", "d2", "d0"]
 
     def test_document_found_by_both_sides_appears_once_with_fused_relevance(self):
         shared = make_doc("Shared", "predictive policing", "a")
@@ -118,7 +135,6 @@ class TestRelevanceRetriever:
         retriever, kb = build(
             {"a": 0.9, "b": 0.45},
             [top, keyword_hit, *fillers()],
-            retrieval_candidate_k=1,
             retrieval_min_relevance=0.0,
         )
 
@@ -127,6 +143,38 @@ class TestRelevanceRetriever:
         assert kb.include_ids == ["b"]
         assert hits["b"].dense == pytest.approx(0.45)
         assert hits["b"].keyword > 0
+
+    def test_every_keyword_match_is_a_candidate_not_only_a_top_k(self):
+        matches = [make_doc(f"M{i}", f"policing note {i}", f"m{i}") for i in range(40)]
+        retriever, kb = build({}, [*matches, *fillers()])
+
+        retriever.retrieve("policing")
+
+        assert sorted(kb.include_ids) == sorted(d.id for d in matches)
+
+    def test_cosine_cutoffs_sent_to_the_store_follow_the_fusion_formula(self):
+        doc = make_doc("Doc", "predictive policing", "a")
+        retriever, kb = build({"a": 0.9}, [doc, *fillers()])
+
+        (hit,) = retriever.retrieve_scored("predictive policing")
+
+        # No keyword match: 0.7 * cos >= 0.40.
+        assert kb.min_score == pytest.approx(0.40 / 0.7, abs=1e-5)
+        # Best keyword match lowers the cosine it needs.
+        assert kb.include_min_score == pytest.approx(
+            (0.40 - 0.3 * hit.keyword) / 0.7, abs=1e-5
+        )
+
+    def test_a_document_exactly_at_the_floor_is_kept(self):
+        doc = make_doc("Edge", "alpha", "a")
+        retriever, _ = build({"a": 0.4 / 0.7}, [doc])
+
+        assert retriever.retrieve("zzz") == [doc]
+
+    @pytest.mark.parametrize("weight", [0, -0.5])
+    def test_dense_weight_must_be_positive(self, weight):
+        with pytest.raises(ValidationError):
+            Settings(vec_weight=weight)
 
     def test_document_missing_from_the_dense_store_is_never_returned(self):
         ghost = make_doc("Ghost", "predictive policing", "ghost")

@@ -182,22 +182,36 @@ class KnowledgeBase:
         return docs
 
     def dense_search(
-        self, query: str, k: int, include_ids: Sequence[str] = (),
+        self,
+        query: str,
+        *,
+        min_score: float,
+        limit: int,
+        include_ids: Sequence[str] = (),
+        include_min_score: float = -1.0,
     ) -> list[tuple[Document, float]]:
         """Cosine similarity of *query* against stored chunks.
 
-        Returns the top *k* plus any *include_ids* that still exist, unique by
-        point id, best first. Blank chunks are excluded.
+        Returns every chunk scoring at least *min_score* (at most *limit*),
+        plus those of *include_ids* scoring at least *include_min_score*,
+        unique by point id, best first. Blank chunks are excluded. The
+        thresholds are applied by Qdrant, so chunks below them never leave
+        the server.
         """
         vector = self._embedding_function.embed_query(query)
         # The dense vector is unnamed, so no ``using`` is needed.
-        requests = [QueryRequest(query=vector, limit=k, with_payload=True)]
+        requests = [
+            QueryRequest(
+                query=vector, limit=limit, score_threshold=min_score, with_payload=True,
+            )
+        ]
         if include_ids:
             requests.append(
                 QueryRequest(
                     query=vector,
                     filter=Filter(must=[HasIdCondition(has_id=list(include_ids))]),
                     limit=len(include_ids),
+                    score_threshold=include_min_score,
                     with_payload=True,
                 )
             )
