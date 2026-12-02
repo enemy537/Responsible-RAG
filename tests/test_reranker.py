@@ -90,8 +90,9 @@ class FakeTextCrossEncoder:
         self.logits = logits
         self.calls: list[tuple[str, list[str]]] = []
 
-    def rerank(self, query: str, documents: list[str]):
+    def rerank(self, query: str, documents: list[str], batch_size: int = 64):
         self.calls.append((query, list(documents)))
+        self.batch_size = batch_size
         return iter(self.logits)
 
 
@@ -106,6 +107,15 @@ class TestFastEmbedCrossEncoder:
             [1 / (1 + math.exp(-2)), 1 / (1 + math.exp(3)), 0.5]
         )
         assert encoder._model.calls == [("q", ["a", "b", "c"])]
+
+    def test_scores_in_small_batches_to_bound_memory(self):
+        encoder = object.__new__(FastEmbedCrossEncoder)
+        encoder._model = FakeTextCrossEncoder([0.0])
+
+        encoder.score("q", ["a"])
+
+        # fastembed's default of 64 exceeded the 2 GB production memory limit.
+        assert encoder._model.batch_size == 8
 
 
 class TestCreateReranker:

@@ -35,6 +35,11 @@ logger = logging.getLogger(__name__)
 #: image (its ``RERANKER_MODEL`` build arg must match; a test checks it).
 RERANKER_MODEL = "BAAI/bge-reranker-v2-m3-int8"
 
+# Chunks scored per forward pass. Memory grows with the batch: fastembed's
+# default (64) peaked at ~2.1 GB for 32 chunks, over the production backend's
+# 2 GB limit; 8 holds the peak near 1.2 GB for any number of chunks.
+_BATCH_SIZE = 8
+
 
 @runtime_checkable
 class CrossEncoder(Protocol):
@@ -54,7 +59,8 @@ class FastEmbedCrossEncoder:
 
     def score(self, query: str, texts: list[str]) -> list[float]:
         # The model outputs logits; the sigmoid turns them into probabilities.
-        return [_sigmoid(logit) for logit in self._model.rerank(query, texts)]
+        logits = self._model.rerank(query, texts, batch_size=_BATCH_SIZE)
+        return [_sigmoid(logit) for logit in logits]
 
 
 def _sigmoid(logit: float) -> float:
