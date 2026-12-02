@@ -6,7 +6,7 @@ A **Retrieval-Augmented Generation (RAG)** chatbot tailored for Canadian academi
 
 ## Features
 
-- **Hybrid retrieval** — cosine similarity and BM25 term coverage are fused into one relevance score (70/30 by default), a relevance floor is applied (pushed into Qdrant as a score threshold), and every document above it is returned with no maximum (possibly none, in which case the model answers without citations)
+- **Hybrid retrieval** — cosine similarity and BM25 term coverage are fused into one relevance score (70/30 by default), a relevance floor is applied (pushed into Qdrant as a score threshold), and every document above it is returned with no maximum (possibly none, in which case the model answers without citations). A cross-encoder (`BAAI/bge-reranker-v2-m3-int8`, run locally, baked into the backend image) then keeps only the chunks it scores as answering the question
 - **Smart chunking** — semantic-first via `SemanticChunker`, with automatic recursive fallback
 - **Population profiles** — four research-cited system-prompt personas (`RAGPopulation`)
 - **Cloud embeddings** — Hugging Face Inference API (same BAAI/bge-large-en-v1.5 model, zero local deps)
@@ -237,6 +237,8 @@ All settings live in `.env`.  See `.env.example` for the full annotated list.
 | `RETRIEVAL_MIN_RELEVANCE` | `0.40` | Fused relevance floor in [0,1]; depends on the embedding model, recalibrate if `EMBEDDING_MODEL` changes |
 | `VEC_WEIGHT` | `0.7` | Relative weight of cosine similarity in the fused score |
 | `BM25_WEIGHT` | `0.3` | Relative weight of BM25 term coverage in the fused score |
+| `RERANKER_ENABLED` | `true` | Second-stage cross-encoder (`BAAI/bge-reranker-v2-m3-int8`, local CPU) |
+| `RERANKER_MIN_SCORE` | `0.01` | Cross-encoder probability in [0,1] a chunk needs to be kept; no cap on how many; calibrate on real questions |
 | `MONGO_URI` | — | MongoDB connection string (local Docker or external) |
 | `MONGO_DB` | `responsible_rag` | MongoDB database name |
 | `MONGO_ROOT_USER` | `rag` | MongoDB root username (Docker init only) |

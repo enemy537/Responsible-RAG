@@ -105,6 +105,17 @@ class Settings(BaseSettings):
     vec_weight: float = Field(default=0.7, gt=0)
     bm25_weight: float = Field(default=0.3, ge=0)
 
+    # ── Re-ranking (second stage, cross-encoder) ──────────────────────────────
+    # BAAI/bge-reranker-v2-m3-int8, run locally (see src/core/reranker.py).
+    reranker_enabled: bool = True
+    # Where the model files live. The Docker image sets it to the copy baked
+    # in at build time; empty → fastembed's temp cache (downloads ~0.6 GB once).
+    reranker_cache_dir: str = ""
+    # Cross-encoder probability in [0,1] a chunk needs to be kept. On probe
+    # questions, relevant chunks scored 0.011-0.998, related-but-not-answering
+    # ones 0.002-0.009 and off-topic ones ~0: the bands nearly touch, so this
+    # favours recall. Calibrate on real questions.
+    reranker_min_score: float = Field(default=0.01, ge=0, le=1)
 
     # ── Conversation memory ───────────────────────────────────────────────────
     memory_window_tokens: int = 2000       # roll the window past this budget

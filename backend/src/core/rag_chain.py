@@ -2,7 +2,8 @@
 
 :class:`RAGChain` first routes the message (see :mod:`src.core.chat_guide`).
 Capability questions and greetings are answered without retrieval. Real
-questions retrieve **once**, then are answered from the retrieved context
+questions retrieve **once**, are optionally re-ranked by a cross-encoder
+(see :mod:`src.core.reranker`), then are answered from the retrieved context
 (grounded, with citations), or — when nothing relevant was found — with a
 decline-and-redirect reply that never uses the model's own knowledge.
 
@@ -33,6 +34,7 @@ from src.core.chat_guide import (
     route_message,
 )
 from src.core.config import Settings
+from src.core.reranker import create_reranker
 from src.core.retrievers import RelevanceRetriever
 from src.core.vector_store import get_shared_knowledge_base
 
@@ -114,6 +116,7 @@ class RAGChain:
 
         self._settings = settings
         self._retriever = RelevanceRetriever(get_shared_knowledge_base(), settings)
+        self._reranker = create_reranker(settings)
 
         self._llm = init_chat_model(
             model=settings.llm_model,
@@ -137,13 +140,31 @@ class RAGChain:
         router = getattr(self, "_router_llm", None) or self._llm
         route = route_message(question, memory_context, router)
         documents = (
-            self._retriever.retrieve(route.search_query) if route.intent == "question" else []
+            self._retrieve(route.search_query) if route.intent == "question" else []
         )
         if route.search_query != question:
             logger.info("Searching with rewritten query: %r", route.search_query)
         result = self.answer(question, group_prompt, memory_context, documents, route.intent)
         result.search_query = route.search_query
         return result
+
+    def _retrieve(self, query: str) -> list:
+        """Retrieve relevant documents, then keep those the reranker confirms."""
+        documents = self._retriever.retrieve(query)
+        reranker = getattr(self, "_reranker", None)
+        if reranker is None or not documents:
+            return documents
+        try:
+            return list(reranker.compress_documents(documents, query))
+        except Exception:
+            # Degrade, don't fail the chat: first-stage results already
+            # passed the relevance floor, so they are a valid answer basis.
+            logger.warning(
+                "Re-ranking failed; using %d first-stage documents.",
+                len(documents),
+                exc_info=True,
+            )
+            return documents
 
     def answer(
         self,

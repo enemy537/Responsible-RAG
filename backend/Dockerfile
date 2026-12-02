@@ -25,6 +25,17 @@ RUN mkdir -p src \
     && uv pip install --system --no-cache -e . \
     && uv cache clean
 
+# ── Reranker model ────────────────────────────────────────────────────────────
+# Baked into the image so the backend never downloads it at runtime (no
+# network needed, no first-chat delay, no writable cache volume). Its own
+# stage: this ~0.6 GB layer is re-fetched only when the builder's
+# dependency layer changes, not on every source change.
+# Must match RERANKER_MODEL in backend/src/core/reranker.py (a test checks it).
+FROM builder AS reranker-model
+ARG RERANKER_MODEL=BAAI/bge-reranker-v2-m3-int8
+RUN python -c "from fastembed.rerank.cross_encoder import TextCrossEncoder; \
+TextCrossEncoder('${RERANKER_MODEL}', cache_dir='/opt/models')"
+
 # ── Runtime ───────────────────────────────────────────────────────────────────
 FROM python:3.12-slim AS app
 
@@ -39,6 +50,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy installed Python packages from builder (includes compiled .so files)
 COPY --from=builder /usr/local/lib/python3.12/site-packages/ /usr/local/lib/python3.12/site-packages/
 COPY --from=builder /usr/local/bin/ /usr/local/bin/
+
+# Owned by appuser (uid 1000, created below) in case fastembed writes cache metadata.
+COPY --from=reranker-model --chown=1000:1000 /opt/models /opt/models
+ENV RERANKER_CACHE_DIR=/opt/models
 
 WORKDIR /app
 COPY backend/app.py .
