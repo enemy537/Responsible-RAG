@@ -5,6 +5,7 @@
 #   ../cloud/lambda-artifacts.auto.tfvars.json  the paths above, picked up by Terraform
 # Re-reads uv.lock on every run; fails if code + layers exceed 200 MB unzipped.
 set -euo pipefail
+export LC_ALL=C   # awk/printf must use "." decimals: a comma locale (79,4) breaks the size check
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 LIMIT_MB="${LIMIT_MB:-200}"
