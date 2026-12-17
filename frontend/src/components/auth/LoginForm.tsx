@@ -67,18 +67,19 @@ export function LoginForm() {
       // Decode JWT to get user info
       const payload = JSON.parse(atob(res.access_token.split('.')[1]));
       const role = payload.role === 'admin' ? 'admin' : 'user';
-      const email = payload.sub || data.email;
+      const userId: string = payload.sub;
+      const email = data.email;
       const needsOnboarding = payload.onboarding === true;
 
       if (needsOnboarding) {
         loginAsNewUser(
-          { id: email, email, displayName: email.split('@')[0], role, emailVerified: true },
+          { id: userId, email, displayName: email.split('@')[0], role, emailVerified: true },
           res.access_token,
         );
         navigate('/onboarding/welcome', { replace: true });
       } else {
         login(
-          { id: email, email, displayName: email.split('@')[0], role, emailVerified: true },
+          { id: userId, email, displayName: email.split('@')[0], role, emailVerified: true },
           res.access_token,
         );
         navigate(role === 'admin' ? '/admin' : '/chat');
@@ -97,10 +98,10 @@ export function LoginForm() {
   return (
     <div className="space-y-6">
       <div className="space-y-1.5">
-        <h1 className="text-2xl font-display font-semibold text-center">
+        <h1 className="text-3xl font-display font-bold">
           Welcome back
         </h1>
-        <p className="text-sm text-muted-foreground text-center">
+        <p className="text-base text-muted-foreground">
           Sign in to continue to Responsible AI
         </p>
       </div>
@@ -108,7 +109,7 @@ export function LoginForm() {
 
       <div className="relative">
         <Separator />
-        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-3 text-xs text-muted-foreground">
+        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-3 text-sm text-muted-foreground">
           or continue with email
         </span>
       </div>
@@ -143,7 +144,7 @@ export function LoginForm() {
                   <FormLabel>Password</FormLabel>
                   <Link
                     to="/auth/reset-password"
-                    className="text-xs text-primary hover:text-primary/80 underline-offset-2 hover:underline"
+                    className="text-sm text-foreground font-bold underline"
                   >
                     Forgot password?
                   </Link>
@@ -160,13 +161,13 @@ export function LoginForm() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-1"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? (
-                        <EyeOff className="size-4" />
+                        <EyeOff className="size-5" />
                       ) : (
-                        <Eye className="size-4" />
+                        <Eye className="size-5" />
                       )}
                     </button>
                   </div>
@@ -177,8 +178,8 @@ export function LoginForm() {
           />
 
           {form.formState.errors.root && (
-            <div className="space-y-2 text-center" role="alert">
-              <p className="text-sm text-destructive">
+            <div className="space-y-2" role="alert">
+              <p className="text-base text-destructive">
                 {form.formState.errors.root.message}
               </p>
               {unverifiedEmail && (
@@ -189,7 +190,7 @@ export function LoginForm() {
                   onClick={handleResendVerification}
                   disabled={!resendVerification.canResend}
                 >
-                  {resendVerification.pending && <Loader2 className="size-4 animate-spin" />}
+                  {resendVerification.pending && <Loader2 className="size-5 animate-spin" />}
                   <span aria-live="polite">
                     {resendLabel(
                       resendVerification.pending,
@@ -210,7 +211,7 @@ export function LoginForm() {
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="size-4 animate-spin" />
+                <Loader2 className="size-5 animate-spin" />
                 Signing in…
               </>
             ) : (
@@ -220,11 +221,11 @@ export function LoginForm() {
         </form>
       </Form>
 
-      <p className="text-sm text-center text-muted-foreground">
+      <p className="text-base text-muted-foreground">
         No account yet?{' '}
         <Link
           to="/register"
-          className="text-primary font-medium hover:text-primary/80 underline-offset-2 hover:underline"
+          className="text-primary font-bold hover:text-primary/80 underline-offset-2 hover:underline"
         >
           Create one
         </Link>

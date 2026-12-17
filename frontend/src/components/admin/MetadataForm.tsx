@@ -191,7 +191,7 @@ export function MetadataForm({ sourceType, initialData, onSubmit, disabled }: Me
   const missingRequired: string[] = [];
   if (!title.trim()) missingRequired.push('Title');
   if (authors.length === 0) missingRequired.push('Authors');
-  if (!url.trim()) missingRequired.push('URL');
+  if (sourceType === 'webpage' && !url.trim()) missingRequired.push('URL');
   if (!contentSensitivity) missingRequired.push('Content Sensitivity');
 
   const handleSubmit = () => {
@@ -316,7 +316,9 @@ export function MetadataForm({ sourceType, initialData, onSubmit, disabled }: Me
         {/* URL/DOI */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="source-url">URL</Label>
+            <Label htmlFor="source-url">
+              {sourceType === 'webpage' ? 'URL' : 'Original URL (optional reference)'}
+            </Label>
             <Input
               id="source-url"
               value={url}

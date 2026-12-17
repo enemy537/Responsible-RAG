@@ -19,7 +19,6 @@ import {
   Plus,
 } from 'lucide-react';
 import {
-  Table,
   TableHeader,
   TableBody,
   TableRow,
@@ -29,7 +28,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Badge } from '@/components/ui/badge';
 import {
   Select,
   SelectContent,
@@ -54,6 +52,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { RuledTable, StatusBadge } from '@/components/admin/ui';
 import { ProcessingStatus } from '@/components/admin/ProcessingStatus';
 import type { Source, SourceType } from '@/types/source';
 import { SOURCE_TYPE_CONFIG } from '@/types/source';
@@ -74,7 +73,8 @@ interface SourceTableProps {
   total: number;
   page: number;
   pageSize: number;
-  totalPages: number;
+  /** Cursor paging: more rows exist beyond this page, so `total` is a lower bound. */
+  hasMore?: boolean;
   pageSizeOptions?: number[];
   search: string;
   typeFilter: string;
@@ -93,7 +93,7 @@ export function SourceTable({
   total,
   page,
   pageSize,
-  totalPages,
+  hasMore = false,
   pageSizeOptions = [10, 25, 50, 100],
   search,
   typeFilter,
@@ -235,8 +235,7 @@ export function SourceTable({
         </div>
       ) : (
         <>
-          <div className="rounded-lg border">
-            <Table>
+          <RuledTable label="Sources">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">
@@ -305,15 +304,13 @@ export function SourceTable({
                       <TableCell>
                         <div className="flex items-center gap-2 min-w-0">
                           <TypeIcon className={`w-4 h-4 flex-shrink-0 ${typeConfig.color}`} />
-                          <span className="font-medium truncate max-w-[200px] lg:max-w-[300px]">
+                          <span className="font-bold truncate max-w-[200px] lg:max-w-[300px]">
                             {source.title}
                           </span>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="secondary" className="text-xs">
-                          {typeConfig.label}
-                        </Badge>
+                        <StatusBadge>{typeConfig.label}</StatusBadge>
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
                         <span className="text-sm text-muted-foreground truncate max-w-[180px] block">
@@ -367,14 +364,14 @@ export function SourceTable({
                   );
                 })}
               </TableBody>
-            </Table>
-          </div>
+            </RuledTable>
 
           {/* Pagination */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
               Showing {total === 0 ? 0 : (page - 1) * pageSize + 1}–
-              {Math.min(page * pageSize, total)} of {total} sources
+              {Math.min(page * pageSize, total)} of {total}
+              {hasMore ? '+' : ''} sources
             </p>
             <div className="flex items-center gap-2">
               <Select
@@ -401,12 +398,12 @@ export function SourceTable({
                 Previous
               </Button>
               <span className="text-sm text-muted-foreground">
-                Page {page} of {totalPages}
+                Page {page}
               </span>
               <Button
                 variant="outline"
                 size="sm"
-                disabled={page >= totalPages}
+                disabled={!hasMore}
                 onClick={() => onPageChange(page + 1)}
               >
                 Next

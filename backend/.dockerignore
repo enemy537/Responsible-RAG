@@ -1,0 +1,17 @@
+# Backend build context is backend/. Tests are mounted at run time.
+__pycache__
+**/__pycache__/
+*.py[cod]
+*.egg-info
+.venv
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+tests/
+.env
+.env.*
+.DS_Store
+dist/
+layers/
+lambdas/

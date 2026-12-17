@@ -10,18 +10,12 @@ import {
   ShieldOff,
   Mail,
   Calendar,
-  MessageSquare,
-  FileText,
   ChevronRight,
-  UserCheck,
-  UserX,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { AdminPageHeader, DefList, RuledTable, StatusBadge } from '@/components/admin/ui';
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -97,86 +91,28 @@ export default function AdminUsersPage() {
     <AdminGuard>
     <AdminShell>
       <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold font-display">Users</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Manage registered users, view profiles, and monitor activity
-            </p>
-          </div>
-        </div>
+        <AdminPageHeader title="Users" note="Registered users, profiles and activity" />
 
-        {/* Error state */}
         {error && (
           <div className="text-center py-4">
-            <p className="text-sm text-destructive mb-2">{error}</p>
+            <p role="alert" className="text-sm text-destructive mb-2">{error}</p>
             <Button variant="outline" size="sm" onClick={loadUsers}>
               Retry
             </Button>
           </div>
         )}
 
-        {/* Stat cards */}
         {stats && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <Card>
-              <CardHeader className="pb-1.5">
-                <CardDescription className="text-xs flex items-center gap-1.5">
-                  <UserCheck className="w-3.5 h-3.5" />
-                  Total Users
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold">{stats.total_users}</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-1.5">
-                <CardDescription className="text-xs flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5" />
-                  Admins
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold">{stats.admin_users}</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-1.5">
-                <CardDescription className="text-xs flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5" />
-                  With Profiles
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold">{stats.users_with_profiles}</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-1.5">
-                <CardDescription className="text-xs flex items-center gap-1.5">
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  Conversations
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold">{stats.total_conversations}</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-1.5">
-                <CardDescription className="text-xs flex items-center gap-1.5">
-                  <Search className="w-3.5 h-3.5" />
-                  Research Consent
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold">{stats.research_data_consent}</p>
-                <p className="text-xs text-muted-foreground">of {stats.consent_granted} consented</p>
-              </CardContent>
-            </Card>
-          </div>
+          <DefList
+            className="max-w-xl"
+            items={[
+              ['Users', stats.total_users],
+              ['Admins', stats.admin_users],
+              ['With profiles', stats.users_with_profiles],
+              ['Conversations', stats.total_conversations],
+              ['Research consent', `${stats.research_data_consent} of ${stats.consent_granted} consented`],
+            ]}
+          />
         )}
 
         {/* Search */}
@@ -199,8 +135,7 @@ export default function AdminUsersPage() {
 
         {/* Users table */}
         {!loading && !error && (
-          <div className="border rounded-lg overflow-hidden">
-            <Table>
+          <RuledTable label="Users">
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
@@ -227,7 +162,7 @@ export default function AdminUsersPage() {
                     <TableCell>
                       <Link
                         to={`/admin/users/${user.id}`}
-                        className="font-medium hover:text-primary transition-colors flex items-center gap-1.5"
+                        className="font-bold hover:underline underline-offset-2 flex items-center gap-1.5 rounded-sm"
                       >
                         {user.name || '—'}
                         <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
@@ -241,46 +176,30 @@ export default function AdminUsersPage() {
                     </TableCell>
                     <TableCell>
                       {user.role === 'admin' ? (
-                        <Badge variant="default" className="bg-amber-600 hover:bg-amber-700">
-                          <Shield className="w-3 h-3 mr-1" />
-                          Admin
-                        </Badge>
+                        <StatusBadge tone="warn"><Shield className="w-3 h-3" aria-hidden />Admin</StatusBadge>
                       ) : (
-                        <Badge variant="secondary">
-                          <ShieldOff className="w-3 h-3 mr-1" />
-                          User
-                        </Badge>
+                        <StatusBadge><ShieldOff className="w-3 h-3" aria-hidden />User</StatusBadge>
                       )}
                     </TableCell>
                     <TableCell>
                       {user.verified ? (
-                        <Badge variant="outline" className="text-emerald-600 border-emerald-300">
-                          Verified
-                        </Badge>
+                        <StatusBadge tone="ok">Verified</StatusBadge>
                       ) : (
-                        <Badge variant="outline" className="text-muted-foreground">
-                          Unverified
-                        </Badge>
+                        <StatusBadge>Unverified</StatusBadge>
                       )}
                     </TableCell>
                     <TableCell>
                       {user.has_profile ? (
-                        <Badge variant="outline" className={user.profile_mode === 'full' ? 'text-blue-600 border-blue-300' : ''}>
-                          {user.profile_mode}
-                        </Badge>
+                        <StatusBadge>{user.profile_mode}</StatusBadge>
                       ) : (
                         <span className="text-muted-foreground text-sm">—</span>
                       )}
                     </TableCell>
                     <TableCell>
                       {user.research_data_consent ? (
-                        <Badge variant="outline" className="text-emerald-600 border-emerald-300">
-                          Shared
-                        </Badge>
+                        <StatusBadge tone="ok">Shared</StatusBadge>
                       ) : user.has_consent ? (
-                        <Badge variant="outline" className="text-muted-foreground">
-                          No share
-                        </Badge>
+                        <StatusBadge>No share</StatusBadge>
                       ) : (
                         <span className="text-muted-foreground text-sm">—</span>
                       )}
@@ -301,6 +220,7 @@ export default function AdminUsersPage() {
                             variant="ghost"
                             size="icon"
                             className="text-muted-foreground hover:text-destructive"
+                            aria-label={`Delete ${user.name || user.email}`}
                             onClick={() => setDeleteId(user.id)}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -337,8 +257,7 @@ export default function AdminUsersPage() {
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
-          </div>
+          </RuledTable>
         )}
       </div>
     </AdminShell>

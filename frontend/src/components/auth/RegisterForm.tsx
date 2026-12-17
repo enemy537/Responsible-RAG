@@ -36,9 +36,9 @@ function getPasswordStrength(password: string): {
   if (/[0-9]/.test(password)) score += 1;
   if (/[^A-Za-z0-9]/.test(password)) score += 1;
 
-  if (score <= 2) return { score, label: 'Weak', color: 'bg-rose-500' };
-  if (score <= 3) return { score, label: 'Medium', color: 'bg-amber-400' };
-  return { score, label: 'Strong', color: 'bg-teal-600' };
+  if (score <= 2) return { score, label: 'Weak', color: 'bg-destructive' };
+  if (score <= 3) return { score, label: 'Medium', color: 'bg-ochre' };
+  return { score, label: 'Strong', color: 'bg-forest' };
 }
 
 export function RegisterForm() {
@@ -91,10 +91,10 @@ export function RegisterForm() {
   return (
     <div className="space-y-6">
       <div className="space-y-1.5">
-        <h1 className="text-2xl font-display font-semibold text-center">
+        <h1 className="text-3xl font-display font-bold">
           Create your account
         </h1>
-        <p className="text-sm text-muted-foreground text-center">
+        <p className="text-base text-muted-foreground">
           After registration, you&apos;ll set up your privacy preferences.
         </p>
       </div>
@@ -103,7 +103,7 @@ export function RegisterForm() {
 
       <div className="relative">
         <Separator />
-        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-3 text-xs text-muted-foreground">
+        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-3 text-sm text-muted-foreground">
           or register with email
         </span>
       </div>
@@ -165,13 +165,13 @@ export function RegisterForm() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-1"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? (
-                        <EyeOff className="size-4" />
+                        <EyeOff className="size-5" />
                       ) : (
-                        <Eye className="size-4" />
+                        <Eye className="size-5" />
                       )}
                     </button>
                   </div>
@@ -184,17 +184,17 @@ export function RegisterForm() {
                           key={level}
                           className={cn(
                             'h-1.5 flex-1 rounded-full transition-colors',
-                            strength.score >= level ? strength.color : 'bg-muted'
+                            strength.score >= level ? strength.color : 'bg-border'
                           )}
                         />
                       ))}
                     </div>
                     <p
                       className={cn(
-                        'text-xs',
-                        strength.label === 'Weak' && 'text-rose-500',
-                        strength.label === 'Medium' && 'text-amber-500',
-                        strength.label === 'Strong' && 'text-teal-600'
+                        'text-sm',
+                        strength.label === "Weak" && "text-destructive",
+                        strength.label === "Medium" && "text-ochre-ink",
+                        strength.label === "Strong" && "text-primary"
                       )}
                     >
                       Password strength: {strength.label}
@@ -224,13 +224,13 @@ export function RegisterForm() {
                     <button
                       type="button"
                       onClick={() => setShowConfirm(!showConfirm)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-1"
                       aria-label={showConfirm ? 'Hide password' : 'Show password'}
                     >
                       {showConfirm ? (
-                        <EyeOff className="size-4" />
+                        <EyeOff className="size-5" />
                       ) : (
-                        <Eye className="size-4" />
+                        <Eye className="size-5" />
                       )}
                     </button>
                   </div>
@@ -241,7 +241,7 @@ export function RegisterForm() {
           />
 
           {form.formState.errors.root && (
-            <div className="text-sm text-destructive bg-destructive/10 rounded-lg p-3">
+            <div className="text-base text-destructive border border-destructive rounded-[10px] p-3">
               {form.formState.errors.root.message}
             </div>
           )}
@@ -254,7 +254,7 @@ export function RegisterForm() {
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="size-4 animate-spin" />
+                <Loader2 className="size-5 animate-spin" />
                 Creating account…
               </>
             ) : (
@@ -264,11 +264,11 @@ export function RegisterForm() {
         </form>
       </Form>
 
-      <p className="text-sm text-center text-muted-foreground">
+      <p className="text-base text-muted-foreground">
         Already have an account?{' '}
         <Link
           to="/login"
-          className="text-primary font-medium hover:text-primary/80 underline-offset-2 hover:underline"
+          className="text-primary font-bold hover:text-primary/80 underline-offset-2 hover:underline"
         >
           Sign in
         </Link>

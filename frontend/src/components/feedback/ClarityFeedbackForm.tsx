@@ -2,12 +2,11 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ThumbsUp, ThumbsDown, X, Heart, Clock } from 'lucide-react';
+import { ThumbsUp, ThumbsDown, X, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 
@@ -33,12 +32,58 @@ const CLARITY_LABELS: Record<number, string> = {
   5: 'Completely clear',
 };
 
-const FEELING_EMOJIS = [
-  { value: 1, emoji: '😕', label: 'Confused' },
-  { value: 2, emoji: '😐', label: 'Neutral' },
-  { value: 3, emoji: '🙂', label: 'Pleased' },
-  { value: 4, emoji: '😊', label: 'Very satisfied' },
+const FEELING_OPTIONS = [
+  { value: 1, label: 'Confused' },
+  { value: 2, label: 'Neutral' },
+  { value: 3, label: 'Pleased' },
+  { value: 4, label: 'Very satisfied' },
 ];
+
+/** A row of numbered trail posts. Native radios, so arrow keys and labels work. */
+function PostScale({
+  name,
+  values,
+  selected,
+  onSelect,
+  labels,
+  legendId,
+}: {
+  name: string;
+  values: number[];
+  selected: number | null;
+  onSelect: (v: number) => void;
+  labels: Record<number, string>;
+  legendId: string;
+}) {
+  return (
+    <div>
+      <div role="radiogroup" aria-labelledby={legendId} className="flex flex-wrap gap-2">
+        {values.map((n) => (
+          <label key={n} className="cursor-pointer">
+            <input
+              type="radio"
+              name={name}
+              value={n}
+              checked={selected === n}
+              onChange={() => onSelect(n)}
+              className="peer sr-only"
+              aria-label={`${n}, ${labels[n]}`}
+            />
+            <span
+              aria-hidden
+              className="flex h-14 w-12 items-center justify-center rounded-t-full rounded-b-md border border-input bg-panel text-lg font-bold tabular-nums transition-colors duration-150 hover:bg-accent peer-checked:border-ochre peer-checked:bg-ochre peer-checked:text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring motion-reduce:transition-none"
+            >
+              {n}
+            </span>
+          </label>
+        ))}
+      </div>
+      <p className="mt-2 min-h-6 text-base text-muted-foreground" aria-live="polite">
+        {selected ? labels[selected] : ''}
+      </p>
+    </div>
+  );
+}
 
 export function ClarityFeedbackForm({
   conversationId,
@@ -85,246 +130,162 @@ export function ClarityFeedbackForm({
   return (
     <AnimatePresence>
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -10 }}
-        transition={{ duration: 0.3 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.16 }}
+        className="rounded-lg border border-border bg-panel p-5 sm:p-6"
       >
-        <Card className="border-muted-foreground/15 bg-card">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CardTitle className="text-base font-display">
-                  Help us improve
-                </CardTitle>
-              </div>
-              <button
-                type="button"
-                onClick={handleDismiss}
-                className="text-muted-foreground hover:text-foreground transition-colors p-0.5"
-                aria-label="Dismiss feedback form"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-              <Clock className="w-3 h-3" />
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-bold">Help us improve</h2>
+            <p className="mt-1 text-base text-muted-foreground">
               These questions are optional and take about 30 seconds. No
               identifying information is collected.
             </p>
-          </CardHeader>
+          </div>
+          <button
+            type="button"
+            onClick={handleDismiss}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+            aria-label="Dismiss feedback form"
+          >
+            <X className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
 
-          <CardContent>
-            {isSubmitted ? (
-              /* ── Thank you state ── */
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="flex flex-col items-center gap-2 py-4 text-center"
-              >
-                <Heart className="w-8 h-8 text-primary" />
-                <p className="text-sm font-medium text-foreground">
-                  Thank you for your feedback
-                </p>
-                <p className="text-xs text-muted-foreground">
+        <div className="mt-6">
+          {isSubmitted ? (
+            <div role="status" className="flex items-start gap-3 py-2">
+              <Check className="mt-1 h-5 w-5 shrink-0 text-ochre-ink" aria-hidden />
+              <div>
+                <p className="text-lg font-bold">Thank you for your feedback</p>
+                <p className="text-base text-muted-foreground">
                   Your input helps us make this tool better for everyone.
                 </p>
-              </motion.div>
-            ) : (
-              /* ── Feedback form ── */
-              <div className="space-y-6">
-                {/* Thumbs up / down */}
-                <div className="space-y-2">
-                  <Label className="text-sm">Overall impression</Label>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className={cn(
-                        'gap-1.5',
-                        thumbDirection === 'up' &&
-                          'bg-primary/10 border-primary/30 text-primary hover:bg-primary/20'
-                      )}
-                      onClick={() => setThumbDirection('up')}
-                      aria-label="Positive response"
-                    >
-                      <ThumbsUp
-                        className={cn(
-                          'w-4 h-4',
-                          thumbDirection === 'up' && 'fill-primary'
-                        )}
-                      />
-                      Helpful
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className={cn(
-                        'gap-1.5',
-                        thumbDirection === 'down' &&
-                          'bg-destructive/10 border-destructive/30 text-destructive hover:bg-destructive/20'
-                      )}
-                      onClick={() => setThumbDirection('down')}
-                      aria-label="Negative response"
-                    >
-                      <ThumbsDown
-                        className={cn(
-                          'w-4 h-4',
-                          thumbDirection === 'down' && 'fill-destructive'
-                        )}
-                      />
-                      Not helpful
-                    </Button>
-                  </div>
-                </div>
-
-                <Separator />
-
-                {/* Clarity rating */}
-                <div className="space-y-3">
-                  <Label className="text-sm">
-                    Did the response clearly address your concern?
-                  </Label>
-                  <RadioGroup
-                    value={clarityRating?.toString() ?? ''}
-                    onValueChange={(val) => setClarityRating(Number(val))}
-                    className="space-y-1.5"
-                  >
-                    {([1, 2, 3, 4, 5] as const).map((num) => (
-                      <div key={num} className="flex items-center gap-2.5">
-                        <RadioGroupItem
-                          value={num.toString()}
-                          id={`clarity-${num}`}
-                        />
-                        <Label
-                          htmlFor={`clarity-${num}`}
-                          className="text-sm font-normal cursor-pointer flex items-center gap-2"
-                        >
-                          <span className="w-4 text-center font-medium text-muted-foreground">
-                            {num}
-                          </span>
-                          <span className="text-muted-foreground">
-                            {CLARITY_LABELS[num]}
-                          </span>
-                        </Label>
-                      </div>
-                    ))}
-                  </RadioGroup>
-                </div>
-
-                <Separator />
-
-                {/* Language appropriateness */}
-                <div className="space-y-3">
-                  <Label className="text-sm">
-                    Did the language feel appropriate for you?
-                  </Label>
-                  <RadioGroup
-                    value={languageAppropriate ?? ''}
-                    onValueChange={(val) =>
-                      setLanguageAppropriate(
-                        val as 'yes' | 'somewhat' | 'no'
-                      )
-                    }
-                    className="space-y-1.5"
-                  >
-                    {[
-                      { value: 'yes', label: 'Yes, it was clear and natural' },
-                      {
-                        value: 'somewhat',
-                        label: 'Somewhat — it was okay but could be better',
-                      },
-                      { value: 'no', label: 'No, it felt off or confusing' },
-                    ].map((opt) => (
-                      <div key={opt.value} className="flex items-center gap-2.5">
-                        <RadioGroupItem
-                          value={opt.value}
-                          id={`lang-${opt.value}`}
-                        />
-                        <Label
-                          htmlFor={`lang-${opt.value}`}
-                          className="text-sm font-normal cursor-pointer"
-                        >
-                          {opt.label}
-                        </Label>
-                      </div>
-                    ))}
-                  </RadioGroup>
-                </div>
-
-                <Separator />
-
-                {/* Unclear or confusing */}
-                <div className="space-y-2">
-                  <Label className="text-sm" htmlFor="unclear-text">
-                    Was anything unclear or confusing?{' '}
-                    <span className="text-muted-foreground font-normal">
-                      (optional)
-                    </span>
-                  </Label>
-                  <Textarea
-                    id="unclear-text"
-                    value={unclearText}
-                    onChange={(e) => setUnclearText(e.target.value)}
-                    placeholder="Tell us what could be clearer..."
-                    className="text-sm min-h-[60px] resize-none"
-                    rows={2}
-                  />
-                </div>
-
-                <Separator />
-
-                {/* Feeling emoji scale */}
-                <div className="space-y-3">
-                  <Label className="text-sm">
-                    How did you feel during this conversation?{' '}
-                    <span className="text-muted-foreground font-normal">
-                      (optional)
-                    </span>
-                  </Label>
-                  <div className="flex items-center gap-3">
-                    {FEELING_EMOJIS.map((item) => (
-                      <button
-                        key={item.value}
-                        type="button"
-                        onClick={() => setFeelingRating(item.value)}
-                        className={cn(
-                          'flex flex-col items-center gap-1 p-2 rounded-lg transition-all',
-                          feelingRating === item.value
-                            ? 'bg-primary/10 ring-2 ring-primary/30'
-                            : 'hover:bg-muted/50'
-                        )}
-                        aria-label={item.label}
-                        aria-pressed={feelingRating === item.value}
-                      >
-                        <span className="text-2xl leading-none">
-                          {item.emoji}
-                        </span>
-                        <span className="text-[10px] text-muted-foreground">
-                          {item.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Submit */}
-                <div className="flex justify-end pt-1">
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <p id="overall-label" className="text-lg font-bold">Overall impression</p>
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-labelledby="overall-label">
                   <Button
                     type="button"
-                    size="sm"
-                    onClick={handleSubmit}
-                    className="gap-1.5"
+                    variant="outline"
+                    className={cn('gap-2', thumbDirection === 'up' && 'border-ochre bg-accent')}
+                    onClick={() => setThumbDirection('up')}
+                    aria-pressed={thumbDirection === 'up'}
+                    aria-label="Positive response"
                   >
-                    Submit feedback
+                    <ThumbsUp className="h-4 w-4" aria-hidden />
+                    Helpful
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={cn('gap-2', thumbDirection === 'down' && 'border-ochre bg-accent')}
+                    onClick={() => setThumbDirection('down')}
+                    aria-pressed={thumbDirection === 'down'}
+                    aria-label="Negative response"
+                  >
+                    <ThumbsDown className="h-4 w-4" aria-hidden />
+                    Not helpful
                   </Button>
                 </div>
               </div>
-            )}
-          </CardContent>
-        </Card>
+
+              <Separator />
+
+              <div className="space-y-2">
+                <p id="clarity-label" className="text-lg font-bold">
+                  Did the response clearly address your concern?
+                </p>
+                <PostScale
+                  name="clarity"
+                  legendId="clarity-label"
+                  values={[1, 2, 3, 4, 5]}
+                  labels={CLARITY_LABELS}
+                  selected={clarityRating}
+                  onSelect={setClarityRating}
+                />
+              </div>
+
+              <Separator />
+
+              <div className="space-y-3">
+                <p id="lang-label" className="text-lg font-bold">
+                  Did the language feel appropriate for you?
+                </p>
+                <RadioGroup
+                  aria-labelledby="lang-label"
+                  value={languageAppropriate ?? ''}
+                  onValueChange={(val) =>
+                    setLanguageAppropriate(val as 'yes' | 'somewhat' | 'no')
+                  }
+                  className="space-y-2"
+                >
+                  {[
+                    { value: 'yes', label: 'Yes, it was clear and natural' },
+                    { value: 'somewhat', label: 'Somewhat: it was okay but could be better' },
+                    { value: 'no', label: 'No, it felt off or confusing' },
+                  ].map((opt) => (
+                    <div key={opt.value} className="flex items-center gap-3">
+                      <RadioGroupItem value={opt.value} id={`lang-${opt.value}`} />
+                      <Label htmlFor={`lang-${opt.value}`} className="cursor-pointer text-base font-normal">
+                        {opt.label}
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </div>
+
+              <Separator />
+
+              <div className="space-y-2">
+                <Label className="text-lg font-bold" htmlFor="unclear-text">
+                  Was anything unclear or confusing?{' '}
+                  <span className="font-normal text-muted-foreground">(optional)</span>
+                </Label>
+                <Textarea
+                  id="unclear-text"
+                  value={unclearText}
+                  onChange={(e) => setUnclearText(e.target.value)}
+                  placeholder="Tell us what could be clearer..."
+                  className="min-h-[96px] resize-y text-lg"
+                  rows={3}
+                />
+              </div>
+
+              <Separator />
+
+              <div className="space-y-2">
+                <p id="feeling-label" className="text-lg font-bold">
+                  How did you feel during this conversation?{' '}
+                  <span className="font-normal text-muted-foreground">(optional)</span>
+                </p>
+                <PostScale
+                  name="feeling"
+                  legendId="feeling-label"
+                  values={FEELING_OPTIONS.map((f) => f.value)}
+                  labels={Object.fromEntries(FEELING_OPTIONS.map((f) => [f.value, f.label]))}
+                  selected={feelingRating}
+                  onSelect={setFeelingRating}
+                />
+              </div>
+
+              <div className="flex justify-end pt-1">
+                <Button
+                  type="button"
+                  onClick={handleSubmit}
+                  className="bg-ochre text-ink hover:bg-[#E4B037]"
+                >
+                  Submit feedback
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       </motion.div>
     </AnimatePresence>
   );

@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { AppShell } from '@/components/layout/AppShell';
 import { ChatContainer } from '@/components/chat/ChatContainer';
 import { useChatStore } from '@/stores/chatStore';
 import { AuthGuard } from '@/components/AuthGuard';
@@ -22,9 +21,7 @@ export default function ConversationPage() {
 
   return (
     <AuthGuard>
-      <AppShell>
-        <ChatContainer />
-      </AppShell>
+      <ChatContainer />
     </AuthGuard>
   );
 }

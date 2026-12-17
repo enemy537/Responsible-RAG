@@ -20,7 +20,7 @@
 #     sudo -E ./scripts/provision-storage.sh  # also fixes ownership (recommended)
 #
 # Note: the Mongo init script and entrypoint wrapper are committed under
-# docker/ (referenced directly by docker-compose.yml), so they are NOT
+# local/mongo/ (referenced directly by local/docker-compose.yml), so they are NOT
 # needed here — only the mutable data dirs are.
 # =============================================================================
 

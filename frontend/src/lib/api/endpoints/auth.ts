@@ -38,10 +38,8 @@ export const authEndpoints = {
 
   /** Reset a password using a token from the reset email. */
   resetPassword: (token: string, password: string) =>
-    apiRequest<{ message: string }>(
-      'POST',
-      `/auth/reset-password?token=${encodeURIComponent(token)}&password=${encodeURIComponent(password)}`,
-    ),
+    // Body, not query string: keeps the token and password out of access logs and history.
+    apiRequest<{ message: string }>('POST', '/auth/reset-password', { token, password }),
 
   /** Mark the current user's onboarding as finished. */
   completeOnboarding: () =>

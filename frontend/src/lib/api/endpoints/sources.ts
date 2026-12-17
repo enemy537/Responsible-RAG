@@ -1,16 +1,12 @@
 /** Knowledge-base source and dashboard endpoints. */
 
-import { apiRequest, apiUpload } from '../client';
+import { apiRequest } from '../client';
 import type {
-  SourceCreateRequestDTO,
   SourceListParams,
   SourceListResponseDTO,
   SourceResponseDTO,
   SourceUpdateRequestDTO,
   StatsResponseDTO,
-  UploadResponseDTO,
-  WebPageUploadRequestDTO,
-  YouTubeUploadRequestDTO,
 } from '../types/source';
 
 export const sourceEndpoints = {
@@ -30,10 +26,6 @@ export const sourceEndpoints = {
   get: (id: string) =>
     apiRequest<SourceResponseDTO>('GET', `/admin/sources/${id}`),
 
-  /** Create a source from metadata alone. */
-  create: (body: SourceCreateRequestDTO) =>
-    apiRequest<SourceResponseDTO>('POST', '/admin/sources', body),
-
   /** Update source metadata. */
   update: (id: string, body: SourceUpdateRequestDTO) =>
     apiRequest<SourceResponseDTO>('PUT', `/admin/sources/${id}`, body),
@@ -44,21 +36,6 @@ export const sourceEndpoints = {
       'DELETE',
       `/admin/sources/${id}`,
     ),
-
-  /** Upload a file for background ingestion. */
-  upload: (file: File) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    return apiUpload<UploadResponseDTO>('/admin/sources/upload', formData);
-  },
-
-  /** Submit a YouTube URL for background transcription and ingestion. */
-  uploadYouTube: (body: YouTubeUploadRequestDTO) =>
-    apiRequest<UploadResponseDTO>('POST', '/admin/sources/youtube', body),
-
-  /** Submit a webpage URL for background scraping and ingestion. */
-  uploadWebpage: (body: WebPageUploadRequestDTO) =>
-    apiRequest<UploadResponseDTO>('POST', '/admin/sources/webpage', body),
 };
 
 export const dashboardEndpoints = {

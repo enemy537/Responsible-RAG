@@ -32,11 +32,11 @@ export function AccessibilityFields({ control, watch, handleDisabilityCheckbox }
                 className="mt-0.5"
               />
               <div className="flex-1">
-                <Label htmlFor={`disability-${opt.value}`} className="text-sm font-normal cursor-pointer">
+                <Label htmlFor={`disability-${opt.value}`} className="text-base font-normal cursor-pointer">
                   {opt.label}
                 </Label>
                 {opt.description && (
-                  <p className="text-xs text-muted-foreground mt-0.5">{opt.description}</p>
+                  <p className="text-sm text-muted-foreground mt-0.5">{opt.description}</p>
                 )}
               </div>
             </div>
@@ -52,7 +52,7 @@ export function AccessibilityFields({ control, watch, handleDisabilityCheckbox }
         description="This helps us calibrate how we present information and explanations. There are no wrong answers — we just want to make the experience comfortable for you."
         hasPreferNotToSay={false}
       >
-        <p className="text-xs text-muted-foreground mb-3">
+        <p className="text-sm text-muted-foreground mb-3">
           How comfortable are you interacting with AI systems?
         </p>
         <Controller
@@ -69,7 +69,7 @@ export function AccessibilityFields({ control, watch, handleDisabilityCheckbox }
                   <RadioGroupItem value={String(num)} id={`comfort-${num}`} />
                   <Label
                     htmlFor={`comfort-${num}`}
-                    className="text-sm font-normal cursor-pointer flex items-center gap-2"
+                    className="text-base font-normal cursor-pointer flex items-center gap-2"
                   >
                     <span className="w-4 text-center font-medium text-muted-foreground">{num}</span>
                     <span>{COMFORT_LABELS[num]}</span>

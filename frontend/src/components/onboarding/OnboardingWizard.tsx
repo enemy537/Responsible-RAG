@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Shield } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useConsentStore } from '@/stores/consentStore';
@@ -60,6 +60,7 @@ function getInitialStep(): WizardStep {
 
 export function OnboardingWizard() {
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
 
   const [currentStep, setCurrentStep] = useState<WizardStep>(getInitialStep);
   const [direction, setDirection] = useState(1);
@@ -198,46 +199,57 @@ export function OnboardingWizard() {
   return (
     <div className="min-h-screen flex flex-col bg-background" suppressHydrationWarning>
       {/* Header with branding */}
-      <header className="border-b bg-card">
-        <div className="max-w-3xl mx-auto px-4 py-4 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
-            <Shield className="w-4 h-4 text-primary-foreground" />
-          </div>
-          <span className="font-display font-semibold text-lg">Responsible AI</span>
+      <header data-surface="rail" className="bg-forest text-birch">
+        <div className="max-w-3xl mx-auto px-4 py-4">
+          <span className="font-display font-bold text-xl">Responsible RAG</span>
         </div>
       </header>
 
-      {/* Step indicator - breadcrumb style */}
-      <nav
-        aria-label="Onboarding progress"
-        className="border-b bg-card"
-      >
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-2">
+      {/* Step indicator: a trail of numbered posts */}
+      <nav aria-label="Onboarding progress" className="border-b bg-card">
+        <ol className="max-w-3xl mx-auto px-4 py-4 flex items-start">
           {STEPS.map((step, idx) => {
             const isActive = step.key === currentStep;
             const isPast = STEP_ORDER.indexOf(step.key) < stepIndex;
             return (
-              <div key={step.key} className="flex items-center gap-2">
-                {idx > 0 && (
-                  <span className="text-muted-foreground/40 text-sm" aria-hidden="true">
-                    /
-                  </span>
-                )}
+              <li
+                key={step.key}
+                className="flex flex-1 flex-col items-center gap-1.5 relative"
+                aria-current={isActive ? 'step' : undefined}
+              >
                 <span
                   className={cn(
-                    'text-sm font-medium transition-colors',
-                    isActive && 'text-primary',
-                    isPast && 'text-muted-foreground',
-                    !isActive && !isPast && 'text-muted-foreground/50'
+                    'relative z-10 inline-flex size-9 items-center justify-center rounded-full border-2 font-display text-base font-bold tabular-nums',
+                    isPast && 'bg-ochre border-ochre text-ink',
+                    isActive && 'bg-card border-ink text-ink ring-2 ring-ink ring-offset-2 ring-offset-card',
+                    !isActive && !isPast && 'bg-card border-input text-muted-foreground'
                   )}
-                  aria-current={isActive ? 'step' : undefined}
+                >
+                  {isPast ? <Check className="size-5" aria-hidden="true" /> : idx + 1}
+                </span>
+                <span
+                  className={cn(
+                    'text-base',
+                    isActive ? 'font-bold text-foreground' : 'text-muted-foreground',
+                    !isActive && 'max-sm:sr-only'
+                  )}
                 >
                   {step.label}
+                  <span className="sr-only">{isPast ? ' (done)' : isActive ? ' (current step)' : ''}</span>
                 </span>
-              </div>
+                {idx < STEPS.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute top-[17px] left-1/2 w-full h-0.5',
+                      isPast ? 'bg-ochre' : 'bg-border'
+                    )}
+                  />
+                )}
+              </li>
             );
           })}
-        </div>
+        </ol>
       </nav>
 
       {/* Main content area */}
@@ -252,7 +264,7 @@ export function OnboardingWizard() {
                 initial="enter"
                 animate="center"
                 exit="exit"
-                transition={{ duration: 0.3, ease: 'easeInOut' }}
+                transition={{ duration: reduceMotion ? 0 : 0.3, ease: 'easeInOut' }}
               >
                 <WelcomeContent />
               </motion.div>
@@ -265,7 +277,7 @@ export function OnboardingWizard() {
                 initial="enter"
                 animate="center"
                 exit="exit"
-                transition={{ duration: 0.3, ease: 'easeInOut' }}
+                transition={{ duration: reduceMotion ? 0 : 0.3, ease: 'easeInOut' }}
               >
                 <ConsentStep onComplete={handleConsentComplete} />
               </motion.div>
@@ -278,7 +290,7 @@ export function OnboardingWizard() {
                 initial="enter"
                 animate="center"
                 exit="exit"
-                transition={{ duration: 0.3, ease: 'easeInOut' }}
+                transition={{ duration: reduceMotion ? 0 : 0.3, ease: 'easeInOut' }}
               >
                 <ProfileModeSelector
                   onComplete={(complete) => {
@@ -304,7 +316,7 @@ export function OnboardingWizard() {
                 initial="enter"
                 animate="center"
                 exit="exit"
-                transition={{ duration: 0.3, ease: 'easeInOut' }}
+                transition={{ duration: reduceMotion ? 0 : 0.3, ease: 'easeInOut' }}
               >
                 <ProfileProcessingStep
                   userProfile={profileDataForGen}
@@ -320,7 +332,7 @@ export function OnboardingWizard() {
                 initial="enter"
                 animate="center"
                 exit="exit"
-                transition={{ duration: 0.3, ease: 'easeInOut' }}
+                transition={{ duration: reduceMotion ? 0 : 0.3, ease: 'easeInOut' }}
               >
                 <ProfileReviewStep
                   result={generationResult}
@@ -343,7 +355,7 @@ export function OnboardingWizard() {
               className="gap-1"
               aria-label="Go back"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="size-5" />
               Back
             </Button>
 
@@ -359,7 +371,7 @@ export function OnboardingWizard() {
                 }
               >
                 Continue
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="size-5" />
               </Button>
             )}
           </div>
@@ -374,13 +386,13 @@ export function OnboardingWizard() {
 function WelcomeContent() {
   return (
     <div className="space-y-6">
-      <div className="text-center space-y-2">
-        <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-foreground">
+      <div className="space-y-2">
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
           Welcome to Responsible AI
         </h1>
       </div>
 
-      <div className="space-y-4 text-muted-foreground text-base leading-relaxed max-w-lg mx-auto text-center">
+      <div className="space-y-4 text-foreground text-lg leading-relaxed max-w-[70ch]">
         <p>
           This system connects you with an AI assistant trained on curated,
           reliable sources. It&apos;s designed to provide thoughtful, accurate

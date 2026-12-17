@@ -1,12 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { UserCheck, Lock, ArrowRightLeft } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Link } from 'react-router-dom';
+import { ArrowRightLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -57,102 +56,68 @@ export function ConsentPanel() {
 
   return (
     <>
-      <Card>
-        <CardHeader className="pb-4">
-          <CardTitle className="text-base font-display">Consent & Mode</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          {/* Current mode */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div
-                className={cn(
-                  'w-10 h-10 rounded-full flex items-center justify-center',
-                  isFull ? 'bg-primary/10' : 'bg-muted'
-                )}
-              >
-                {isFull ? (
-                  <UserCheck className="w-5 h-5 text-primary" />
-                ) : (
-                  <Lock className="w-5 h-5 text-muted-foreground" />
-                )}
-              </div>
-              <div>
-                <p className="text-sm font-medium">
-                  {isFull ? 'Full Profile' : 'General'} Mode
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {isFull
-                    ? 'Personalized responses based on your profile'
-                    : 'No personal data is stored or used'}
-                </p>
-              </div>
-            </div>
-            <Badge
-              variant="outline"
-              className={cn(
-                isFull
-                  ? 'border-primary/30 text-primary'
-                  : 'border-muted-foreground/30 text-muted-foreground'
-              )}
-            >
-              {isFull ? 'Personalized' : 'Private'}
-            </Badge>
-          </div>
+      <section aria-labelledby="consent-heading" className="space-y-5">
+        <h2 id="consent-heading" className="font-display text-xl font-bold">
+          Consent and mode
+        </h2>
 
-          {/* Research data consent toggle */}
-          <div className="flex items-center justify-between gap-4 py-2">
-            <div className="space-y-0.5">
-              <Label
-                htmlFor="research-consent"
-                className="text-sm font-medium cursor-pointer"
-              >
-                Research data sharing
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                Allow anonymized conversation data to be used for research
-              </p>
-            </div>
-            <Switch
-              id="research-consent"
-              checked={consentStore.researchDataConsent}
-              onCheckedChange={consentStore.setResearchDataConsent}
-            />
-          </div>
-
-          {/* Chat history storage toggle */}
-          <div className="flex items-center justify-between gap-4 py-2">
-            <div className="space-y-0.5">
-              <Label
-                htmlFor="chat-history-consent"
-                className="text-sm font-medium cursor-pointer"
-              >
-                Save chat history
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                {consentStore.chatHistoryConsent
-                  ? 'Conversations are stored so you can revisit them'
-                  : 'Conversations are kept for this session only, then discarded'}
-              </p>
-            </div>
-            <Switch
-              id="chat-history-consent"
-              checked={consentStore.chatHistoryConsent}
-              onCheckedChange={handleChatHistoryChange}
-            />
-          </div>
-
-          {/* Mode switch button */}
+        <div>
+          <p className="text-lg font-bold">{isFull ? 'Full Profile' : 'General'} mode</p>
+          <p className="text-base text-muted-foreground">
+            {isFull
+              ? 'Personalized responses based on your profile.'
+              : 'No personal data is stored or used.'}
+          </p>
           <Button
             variant="outline"
-            className="w-full gap-2"
+            className="mt-3 gap-2"
             onClick={() => setShowModeDialog(true)}
           >
-            <ArrowRightLeft className="w-4 h-4" />
-            Switch to {isFull ? 'General' : 'Full Profile'} Mode
+            <ArrowRightLeft className="w-4 h-4" aria-hidden />
+            Switch to {isFull ? 'General' : 'Full Profile'} mode
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+
+        <div className="flex items-start justify-between gap-4 border-t border-border pt-5">
+          <div className="space-y-0.5">
+            <Label htmlFor="research-consent" className="cursor-pointer text-lg font-bold">
+              Research data sharing
+            </Label>
+            <p className="text-base text-muted-foreground">
+              Allow anonymized conversation data to be used for research.
+            </p>
+          </div>
+          <Switch
+            id="research-consent"
+            checked={consentStore.researchDataConsent}
+            onCheckedChange={consentStore.setResearchDataConsent}
+          />
+        </div>
+
+        <div className="flex items-start justify-between gap-4 border-t border-border pt-5">
+          <div className="space-y-0.5">
+            <Label htmlFor="chat-history-consent" className="cursor-pointer text-lg font-bold">
+              Save chat history
+            </Label>
+            <p className="text-base text-muted-foreground">
+              {consentStore.chatHistoryConsent
+                ? 'Conversations are stored so you can revisit them.'
+                : 'Conversations are kept for this session only, then discarded.'}
+            </p>
+          </div>
+          <Switch
+            id="chat-history-consent"
+            checked={consentStore.chatHistoryConsent}
+            onCheckedChange={handleChatHistoryChange}
+          />
+        </div>
+
+        <p className="border-t border-border pt-5 text-base">
+          <Link to="/settings" className="font-bold underline underline-offset-4">
+            Change privacy and data settings
+          </Link>
+        </p>
+      </section>
 
       {/* Mode switch confirmation dialog — NOT dismissible by clicking outside */}
       <AlertDialog

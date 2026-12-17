@@ -20,16 +20,16 @@ import {
 
 function DevVerifyLink({ url }: { url: string }) {
   return (
-    <div className="bg-muted/50 rounded-lg p-4 text-sm space-y-2">
+    <div className="bg-muted rounded-[10px] p-4 text-base space-y-2">
       <p className="text-muted-foreground">Email delivery is disabled in this environment.</p>
       <a
         href={url}
-        className="inline-flex items-center gap-1.5 text-primary font-medium hover:underline"
+        className="inline-flex items-center gap-1.5 text-foreground font-bold underline"
       >
         <ExternalLink className="size-4" />
         Click here to verify your email
       </a>
-      <p className="text-xs text-muted-foreground">(This link appears only in dev mode)</p>
+      <p className="text-sm text-muted-foreground">(This link appears only in dev mode)</p>
     </div>
   );
 }
@@ -53,15 +53,13 @@ function CheckInbox({ email, state }: { email: string; state: CheckEmailState })
   }
 
   return (
-    <div className="space-y-6 text-center">
-      <div className="mx-auto w-12 h-12 rounded-full bg-teal-600/10 flex items-center justify-center">
-        <MailCheck className="w-6 h-6 text-teal-600" />
-      </div>
+    <div className="space-y-6">
+      <MailCheck className="size-8 text-primary" aria-hidden="true" />
       <div className="space-y-1.5">
-        <h1 className="text-2xl font-display font-semibold">Check your email</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-3xl font-display font-bold">Check your email</h1>
+        <p className="text-base text-muted-foreground">
           We sent a verification link to{' '}
-          <span className="font-medium text-foreground break-all">{email}</span>. Click the link to
+          <span className="font-bold text-foreground break-all">{email}</span>. Click the link to
           activate your account. It expires in 1 hour.
         </p>
       </div>
@@ -69,9 +67,9 @@ function CheckInbox({ email, state }: { email: string; state: CheckEmailState })
       {sendFailed && (
         <div
           role="alert"
-          className="flex items-start gap-2 text-left text-sm bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded-lg p-3"
+          className="flex items-start gap-2 text-left text-base border border-ochre-ink text-foreground rounded-[10px] p-3"
         >
-          <AlertTriangle className="size-4 mt-0.5 shrink-0" />
+          <AlertTriangle className="size-5 mt-0.5 shrink-0 text-ochre-ink" />
           <span>
             Your account was created, but we couldn&apos;t send the verification email. Use
             &ldquo;Resend email&rdquo; below to try again.
@@ -83,17 +81,17 @@ function CheckInbox({ email, state }: { email: string; state: CheckEmailState })
 
       <div className="space-y-2">
         <Button className="w-full" size="lg" onClick={handleResend} disabled={!canResend}>
-          {pending && <Loader2 className="size-4 animate-spin" />}
+          {pending && <Loader2 className="size-5 animate-spin" />}
           {resendLabel(pending, remaining)}
         </Button>
-        <p className="text-xs text-muted-foreground" aria-live="polite">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
           {remaining > 0
             ? `You can request another email in ${remaining} seconds.`
             : "Didn't get it? Check your spam folder, or resend the email."}
         </p>
       </div>
 
-      <div className="flex flex-col items-center gap-2 text-sm">
+      <div className="flex flex-col items-start gap-2 text-base">
         <Link
           to="/register"
           className="text-muted-foreground hover:text-foreground transition-colors"
@@ -111,13 +109,11 @@ function CheckInbox({ email, state }: { email: string; state: CheckEmailState })
 function AskForEmail() {
   const navigate = useNavigate();
   return (
-    <div className="space-y-6 text-center">
-      <div className="mx-auto w-12 h-12 rounded-full bg-teal-600/10 flex items-center justify-center">
-        <MailCheck className="w-6 h-6 text-teal-600" />
-      </div>
+    <div className="space-y-6">
+      <MailCheck className="size-8 text-primary" aria-hidden="true" />
       <div className="space-y-1.5">
-        <h1 className="text-2xl font-display font-semibold">Verify your email</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-3xl font-display font-bold">Verify your email</h1>
+        <p className="text-base text-muted-foreground">
           Enter the address you registered with and we&apos;ll send you a new verification link.
         </p>
       </div>
@@ -128,7 +124,7 @@ function AskForEmail() {
       />
       <Link
         to="/login"
-        className="inline-flex text-sm text-muted-foreground hover:text-foreground transition-colors"
+        className="inline-flex text-base text-muted-foreground hover:text-foreground transition-colors"
       >
         Back to sign in
       </Link>

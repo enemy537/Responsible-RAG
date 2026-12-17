@@ -6,9 +6,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "DM Sans", sans-serif;
-  --font-display: "Fraunces", Georgia, serif;
-  --font-mono: "Geist Mono", monospace;
+  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-display: "Overpass", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -16,6 +16,7 @@
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
@@ -26,6 +27,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -38,102 +40,143 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-ochre: var(--ochre);
+  --color-ochre-ink: var(--ochre-ink);
+  --color-ink: var(--ink);
+  --color-forest: var(--forest);
+  --color-birch: var(--birch);
+  --color-rust: var(--rust);
+  --color-panel: var(--panel);
+  --color-trail: var(--trail);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --color-teal-600: #0D9488;
-  --color-amber-400: #FBBF24;
-  --color-rose-500: #F43F5E;
-  --color-slate-950: #0C1222;
-  --color-surface: #F8F7F4;
+  --color-surface: var(--background);
 }
 
+/* The trail world. Forest rail, birch reading ground, ink text.
+   Ochre is a fill carrying ink text (posts, primary action); it is never text
+   on birch. Rust appears only for the no-source decline and for errors. */
 :root {
-  --radius: 0.625rem;
-  /* "Measured Trust" Design System - Light Mode */
-  --background: #F8F7F4; /* soft off-white surface */
-  --foreground: #0C1222; /* slate-950 */
+  --radius: 0.5rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --forest: #1F3A2E;
+  --birch: #EEF1EC;
+  --ink: #14201A;
+  --ochre: #D9A21B;
+  --ochre-ink: #7A5A00; /* ochre-coloured text: 5.5:1 on birch */
+  --rust: #B5452A;      /* 4.7:1 on birch, 5.4:1 on white */
+
+  --background: #EEF1EC;
+  --foreground: #14201A;
   --card: #FFFFFF;
-  --card-foreground: #0C1222;
+  --card-foreground: #14201A;
   --popover: #FFFFFF;
-  --popover-foreground: #0C1222;
-  --primary: #0D9488; /* teal-600 */
-  --primary-foreground: #FFFFFF;
-  --secondary: #F1F0EC;
-  --secondary-foreground: #0C1222;
-  --muted: #F1F0EC;
-  --muted-foreground: #64748B;
-  --accent: #F1F0EC;
-  --accent-foreground: #0C1222;
-  --destructive: #F43F5E; /* rose-500 */
-  --border: #E2E0DB;
-  --input: #E2E0DB;
-  --ring: #0D9488;
-  --chart-1: #0D9488;
-  --chart-2: #FBBF24;
-  --chart-3: #F43F5E;
-  --chart-4: #8B5CF6;
-  --chart-5: #06B6D4;
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #0C1222;
-  --sidebar-primary: #0D9488;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #F1F0EC;
-  --sidebar-accent-foreground: #0C1222;
-  --sidebar-border: #E2E0DB;
-  --sidebar-ring: #0D9488;
-  --consent-warning: #FBBF24;
-  --consent-warning-foreground: #0C1222;
+  --popover-foreground: #14201A;
+  --primary: #1F3A2E;
+  --primary-foreground: #EEF1EC;
+  --secondary: #DFE5DD;
+  --secondary-foreground: #14201A;
+  --muted: #E6EBE4;
+  --muted-foreground: #4A5A51; /* 5.7:1 on the sources ground */
+  --accent: #F3E4B8; /* pale ochre tint for hover/selected surfaces */
+  --accent-foreground: #14201A;
+  --destructive: #B5452A;
+  --destructive-foreground: #FFFFFF;
+  --border: #CBD3CB;
+  --input: #8A988F;
+  --ring: #14201A;
+  --chart-1: #1F3A2E;
+  --chart-2: #D9A21B;
+  --chart-3: #B5452A;
+  --chart-4: #4A5A51;
+  --chart-5: #7A5A00;
+  --sidebar: #1F3A2E;
+  --sidebar-foreground: #EEF1EC;
+  --sidebar-muted: #B9C9BE; /* green-tinted secondary text on the rail: 7:1 */
+  --sidebar-primary: #D9A21B;
+  --sidebar-primary-foreground: #14201A;
+  --sidebar-accent: rgba(238, 241, 236, 0.14);
+  --sidebar-accent-foreground: #EEF1EC;
+  --sidebar-border: rgba(238, 241, 236, 0.25);
+  --sidebar-ring: #D9A21B;
+  --panel: #FFFFFF;
+  --trail: #E6EBE4;
+  --consent-warning: #D9A21B;
+  --consent-warning-foreground: #14201A;
 }
 
 .dark {
-  /* "Measured Trust" Design System - Dark Mode */
-  --background: #0C1222;
-  --foreground: #F8F7F4;
-  --card: #1A2236;
-  --card-foreground: #F8F7F4;
-  --popover: #1A2236;
-  --popover-foreground: #F8F7F4;
-  --primary: #14B8A6;
-  --primary-foreground: #0C1222;
-  --secondary: #243049;
-  --secondary-foreground: #F8F7F4;
-  --muted: #243049;
-  --muted-foreground: #94A3B8;
-  --accent: #243049;
-  --accent-foreground: #F8F7F4;
-  --destructive: #FB7185;
-  --border: rgba(255, 255, 255, 0.10);
-  --input: rgba(255, 255, 255, 0.15);
-  --ring: #14B8A6;
-  --chart-1: #14B8A6;
-  --chart-2: #FBBF24;
-  --chart-3: #FB7185;
-  --chart-4: #A78BFA;
-  --chart-5: #22D3EE;
-  --sidebar: #1A2236;
-  --sidebar-foreground: #F8F7F4;
-  --sidebar-primary: #14B8A6;
-  --sidebar-primary-foreground: #0C1222;
-  --sidebar-accent: #243049;
-  --sidebar-accent-foreground: #F8F7F4;
-  --sidebar-border: rgba(255, 255, 255, 0.10);
-  --sidebar-ring: #14B8A6;
-  --consent-warning: #FBBF24;
-  --consent-warning-foreground: #0C1222;
+  --ochre-ink: #E9BE55;
+  --rust: #E5836A;
+  --background: #101A15;
+  --foreground: #E6ECE6;
+  --card: #17241D;
+  --card-foreground: #E6ECE6;
+  --popover: #17241D;
+  --popover-foreground: #E6ECE6;
+  --primary: #D9A21B;
+  --primary-foreground: #14201A;
+  --secondary: #22332A;
+  --secondary-foreground: #E6ECE6;
+  --muted: #1B2A22;
+  --muted-foreground: #A9BAAE;
+  --accent: #3A3216;
+  --accent-foreground: #F3E4B8;
+  --destructive: #E5836A;
+  --destructive-foreground: #14201A;
+  --border: rgba(238, 241, 236, 0.16);
+  --input: rgba(238, 241, 236, 0.4);
+  --ring: #D9A21B;
+  --chart-1: #8FB59F;
+  --chart-4: #A9BAAE;
+  --chart-5: #E9BE55;
+  --sidebar: #0B130F;
+  --sidebar-border: rgba(238, 241, 236, 0.2);
+  --panel: #17241D;
+  --trail: #0F1813;
+  --consent-warning-foreground: #14201A;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    font-family: var(--font-sans);
+  }
   body {
     @apply bg-background text-foreground;
+    caret-color: var(--ink);
+  }
+  .dark body { caret-color: var(--ochre); }
+  /* Visible keyboard focus everywhere, including bare <button>/<a> elements */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Surfaces on the green rail use ochre, since ink would vanish there */
+  [data-surface="rail"] :focus-visible {
+    outline-color: var(--ochre);
+  }
+  ::selection {
+    background: var(--ochre);
+    color: var(--ink);
+  }
+  input, textarea { caret-color: var(--ink); }
+  .dark input, .dark textarea { caret-color: var(--ochre); }
+  a { text-underline-offset: 3px; }
+  th, td, time, .tabular { font-variant-numeric: tabular-nums; }
+  * {
+    scrollbar-color: color-mix(in srgb, var(--forest) 45%, transparent) transparent;
   }
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-fraunces), Georgia, serif;
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-wrap: balance;
   }
+  b, strong { font-weight: 700; }
 }
 
 /* Blink animation for streaming cursor */
@@ -198,4 +241,93 @@
 /* Prevent body scroll — AppShell handles viewport constraint */
 html, body, #root {
   height: 100%;
+}
+
+/* Markdown in chat answers (no typography plugin is installed, so style it here).
+   18px reading size; paragraphs stop near 66ch even in a wide panel. */
+.chat-prose { font-size: 1.125rem; line-height: 1.6; overflow-wrap: anywhere; max-width: 66ch; }
+.chat-prose > * + * { margin-top: 0.85rem; }
+.chat-prose h1, .chat-prose h2, .chat-prose h3, .chat-prose h4 {
+  font-weight: 700; line-height: 1.25; margin-top: 1.25rem;
+}
+.chat-prose h1 { font-size: 1.4rem; }
+.chat-prose h2 { font-size: 1.25rem; }
+.chat-prose h3, .chat-prose h4 { font-size: 1.125rem; }
+.chat-prose ul { list-style: disc; padding-left: 1.4rem; }
+.chat-prose ol { list-style: decimal; padding-left: 1.4rem; }
+.chat-prose li + li { margin-top: 0.35rem; }
+.chat-prose a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.chat-prose strong { font-weight: 700; }
+.chat-prose blockquote {
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  padding: 0.5rem 0.9rem; color: var(--muted-foreground);
+}
+.chat-prose code {
+  font-family: var(--font-mono); font-size: 0.85em;
+  background: var(--muted); border-radius: 4px; padding: 0.1em 0.35em;
+}
+.chat-prose pre {
+  background: var(--muted); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 0.75rem; overflow-x: auto;
+}
+.chat-prose pre code { background: none; padding: 0; }
+.chat-prose table { display: block; overflow-x: auto; font-size: 1rem; border-collapse: collapse; }
+.chat-prose th, .chat-prose td { border: 1px solid var(--border); padding: 0.3rem 0.6rem; text-align: left; }
+
+/* Trail post: the inline citation badge. Upright, rounded top, ochre fill,
+   ink tabular numeral. One 160ms ease-out highlight shared with its source card. */
+.trail-post {
+  display: inline-flex; align-items: flex-start; justify-content: center;
+  min-width: 1.35rem; height: 1.35rem; margin: 0 0.1rem; padding: 0.28rem 0.3rem 0;
+  vertical-align: -0.08em; line-height: 1;
+  background: var(--ochre); color: var(--ink);
+  border: 0; border-radius: 0.65rem 0.65rem 0.15rem 0.15rem;
+  font-family: var(--font-display); font-weight: 700; font-size: 0.875rem; line-height: 1;
+  font-variant-numeric: tabular-nums; cursor: pointer;
+  box-shadow: 0 0 0 0 transparent;
+  transition: box-shadow 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+.trail-post:hover { background: #E4B037; }
+.trail-post[data-active="true"] {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--ink);
+}
+.dark .trail-post[data-active="true"] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--birch); }
+.trail-post-missing { cursor: default; background: transparent; border: 1px dashed var(--muted-foreground); color: var(--muted-foreground); }
+
+/* Source card in the trail column */
+.post-card {
+  transition: box-shadow 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+.post-card[data-active="true"] {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ochre) 14%, var(--panel));
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.dark .post-card[data-active="true"] { border-color: var(--ochre); box-shadow: 0 0 0 1px var(--ochre); }
+@media (prefers-reduced-motion: reduce) {
+  .trail-post, .post-card { transition: none; }
+}
+
+/* Inline citation marker [n] in chat answers and admin turn detail */
+.cite-marker {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; margin: 0 0.1rem;
+  border-radius: 9999px; vertical-align: 0.1em;
+  font-size: 0.7rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  text-decoration: none; white-space: nowrap;
+}
+a.cite-marker:hover { background: color-mix(in srgb, var(--primary) 22%, transparent); }
+.cite-marker-missing {
+  color: var(--destructive); background: transparent;
+  border-style: dashed; border-color: var(--destructive);
+}
+.chunk-card:target {
+  box-shadow: 0 0 0 2px var(--primary);
+  background: color-mix(in srgb, var(--primary) 6%, var(--card));
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }

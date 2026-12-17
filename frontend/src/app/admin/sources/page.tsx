@@ -78,18 +78,15 @@ export default function SourcesLibraryPage() {
     loadSources();
   }, [loadSources]);
 
-  // If the current page is now past the last page (e.g. after a delete),
-  // fall back to the last valid page.
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages]);
+  const hasMore = page * pageSize < total;
+
+  const resetPaging = () => setPage(1);
 
   // Poll while any source on the current page is processing. The interval
   // always calls the *latest* loadSources (via ref) so polling keeps using
   // the page the user is currently viewing.
   useEffect(() => {
-    const hasProcessing = sources.some((s) => s.status === 'processing');
+    const hasProcessing = sources.some((s) => ['uploading', 'processing', 'transcribing'].includes(s.status));
     if (hasProcessing && !pollingRef.current) {
       pollingRef.current = setInterval(() => loadSourcesRef.current(), 3000);
     } else if (!hasProcessing && pollingRef.current) {
@@ -108,12 +105,12 @@ export default function SourcesLibraryPage() {
 
   const handleSearchChange = (value: string) => {
     setQ(value);
-    setPage(1);
+    resetPaging();
   };
 
   const handleTypeFilterChange = (value: string) => {
     setTypeFilter(value);
-    setPage(1);
+    resetPaging();
   };
 
   const handleSortChange = (field: SourceSortField) => {
@@ -123,14 +120,16 @@ export default function SourcesLibraryPage() {
       setSortField(field);
       setSortDir('asc');
     }
-    setPage(1);
+    resetPaging();
   };
 
-  const handlePageChange = (p: number) => setPage(p);
+  const handlePageChange = (p: number) => {
+    setPage(p);
+  };
 
   const handlePageSizeChange = (n: number) => {
     setPageSize(n);
-    setPage(1);
+    resetPaging();
   };
 
   return (
@@ -140,11 +139,9 @@ export default function SourcesLibraryPage() {
         {/* Header */}
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-2xl font-semibold font-display">Sources</h1>
+            <h1 className="text-xl font-bold font-display">Sources</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              {loading
-                ? 'Manage your knowledge base sources'
-                : `${total} source${total === 1 ? '' : 's'} in the knowledge base`}
+              Manage your knowledge base sources
             </p>
           </div>
           <Button asChild>
@@ -193,11 +190,14 @@ export default function SourcesLibraryPage() {
               status: s.status,
               errorMessage: s.error_message,
               chunkCount: s.chunk_count,
+              originalFilename: s.original_filename,
+              sizeBytes: s.size_bytes,
+              sha256: s.sha256,
             }))}
             total={total}
             page={page}
             pageSize={pageSize}
-            totalPages={totalPages}
+            hasMore={hasMore}
             pageSizeOptions={[...PAGE_SIZE_OPTIONS]}
             search={q}
             typeFilter={typeFilter}

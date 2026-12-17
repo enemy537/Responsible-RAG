@@ -1,87 +1,44 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import {
-  ShieldAlert,
-  AlertTriangle,
-  Info,
-  CheckCircle2,
-  Clock,
-  RefreshCw,
-} from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { CheckCircle2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+import { AdminPageHeader, RuledTable, StatusBadge, monoClass, type Tone } from '@/components/admin/ui';
 import { AdminShell } from '@/components/layout/AdminShell';
 import { AdminGuard } from '@/components/AuthGuard';
 import { api, type AdminAlertDTO } from '@/lib/api';
 import { format } from 'date-fns';
 
-const severityIcon: Record<string, React.ElementType> = {
-  critical: ShieldAlert,
-  warning: AlertTriangle,
-  info: Info,
-};
+const severityTone: Record<string, Tone> = { critical: 'bad', warning: 'warn', info: 'neutral' };
 
-const severityColor: Record<string, string> = {
-  critical: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800',
-  warning: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
-  info: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-800',
-};
-
-function AlertCard({ alert, onResolve }: { alert: AdminAlertDTO; onResolve: (id: string) => void }) {
-  const Icon = severityIcon[alert.severity] || Info;
+function AlertRow({ alert, onResolve }: { alert: AdminAlertDTO; onResolve: (id: string) => void }) {
   const isResolved = alert.resolved === 'true';
-
   return (
-    <Card className={isResolved ? 'opacity-60' : ''}>
-      <CardContent className="p-4">
-        <div className="flex items-start gap-3">
-          <div className={`p-2 rounded-full mt-0.5 ${isResolved ? 'bg-muted' : severityColor[alert.severity]?.split(' ')[0] || 'bg-muted'}`}>
-            <Icon className={`w-4 h-4 ${isResolved ? 'text-muted-foreground' : ''}`} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
-              <h4 className="text-sm font-semibold">{alert.title}</h4>
-              {!isResolved && (
-                <Badge variant="outline" className="text-xs capitalize">
-                  {alert.severity}
-                </Badge>
-              )}
-              {isResolved && (
-                <Badge variant="outline" className="text-xs bg-muted text-muted-foreground">
-                  Resolved
-                </Badge>
-              )}
-            </div>
-            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{alert.message}</p>
-            <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                {format(new Date(alert.timestamp), 'MMM d, yyyy h:mm a')}
-              </span>
-              {alert.cooldown_until && !isResolved && (
-                <span>
-                  Cooldown until: {format(new Date(alert.cooldown_until), 'MMM d, h:mm a')} UTC
-                </span>
-              )}
-            </div>
-            {!isResolved && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="mt-2 text-xs"
-                onClick={() => onResolve(alert.id)}
-              >
-                <CheckCircle2 className="w-3 h-3 mr-1" />
-                Dismiss
-              </Button>
-            )}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <tr className={isResolved ? 'text-muted-foreground' : ''}>
+      <td className="whitespace-nowrap">
+        {isResolved ? <StatusBadge>Resolved</StatusBadge> : (
+          <StatusBadge tone={severityTone[alert.severity] ?? 'neutral'} className="capitalize">{alert.severity}</StatusBadge>
+        )}
+      </td>
+      <td className="max-w-xl py-2">
+        <p className="font-bold">{alert.title}</p>
+        <p className="whitespace-pre-wrap text-sm text-muted-foreground">{alert.message}</p>
+        {alert.cooldown_until && !isResolved && (
+          <p className="text-sm text-muted-foreground">
+            Cooldown until <span className={monoClass}>{format(new Date(alert.cooldown_until), 'MMM d, h:mm a')} UTC</span>
+          </p>
+        )}
+      </td>
+      <td className={`whitespace-nowrap ${monoClass}`}>{format(new Date(alert.timestamp), 'MMM d, yyyy h:mm a')}</td>
+      <td className="text-right">
+        {!isResolved && (
+          <Button variant="outline" size="sm" onClick={() => onResolve(alert.id)}>
+            <CheckCircle2 className="w-3 h-3 mr-1" aria-hidden />
+            Dismiss
+          </Button>
+        )}
+      </td>
+    </tr>
   );
 }
 
@@ -128,21 +85,20 @@ export default function AdminAlertsPage() {
     <AdminGuard>
       <AdminShell>
         <div className="space-y-6">
-          {/* Header */}
-          <div className="flex items-start justify-between">
-            <div>
-              <h1 className="text-2xl font-semibold font-display">System Alerts</h1>
-              <p className="text-sm text-muted-foreground mt-1">
-                {unresolvedCount > 0
-                  ? `${unresolvedCount} unresolved alert${unresolvedCount !== 1 ? 's' : ''}`
-                  : 'No unresolved alerts'}
-              </p>
-            </div>
-            <Button variant="outline" size="sm" onClick={loadAlerts} disabled={loading}>
-              <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </Button>
-          </div>
+          <AdminPageHeader
+            title="System alerts"
+            note={
+              unresolvedCount > 0
+                ? `${unresolvedCount} unresolved alert${unresolvedCount !== 1 ? 's' : ''}`
+                : 'No unresolved alerts'
+            }
+            actions={
+              <Button variant="outline" onClick={loadAlerts} disabled={loading}>
+                <RefreshCw className={`w-4 h-4 mr-2 motion-reduce:animate-none ${loading ? 'animate-spin' : ''}`} aria-hidden />
+                Refresh
+              </Button>
+            }
+          />
 
           {/* Loading */}
           {loading && (
@@ -154,7 +110,7 @@ export default function AdminAlertsPage() {
           {/* Error */}
           {error && !loading && (
             <div className="text-center py-12">
-              <p className="text-sm text-destructive mb-2">{error}</p>
+              <p role="alert" className="text-sm text-destructive mb-2">{error}</p>
               <Button variant="outline" size="sm" onClick={loadAlerts}>
                 Retry
               </Button>
@@ -165,20 +121,25 @@ export default function AdminAlertsPage() {
           {!loading && !error && (
             <>
               {alerts.length === 0 ? (
-                <div className="text-center py-16">
-                  <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-3" />
-                  <h3 className="text-lg font-medium">All clear</h3>
-                  <p className="text-sm text-muted-foreground">No system alerts to show.</p>
-                </div>
+                <p className="py-12 text-center text-sm text-muted-foreground">No system alerts to show.</p>
               ) : (
-                <div className="space-y-3">
-                  {alerts.map((alert) => (
-                    <AlertCard key={alert.id} alert={alert} onResolve={handleResolve} />
-                  ))}
-                </div>
+                <RuledTable label="System alerts" className="[&_tbody_tr]:h-auto">
+                  <thead>
+                    <tr>
+                      <th scope="col">Severity</th>
+                      <th scope="col">Alert</th>
+                      <th scope="col">Time</th>
+                      <th scope="col"><span className="sr-only">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {alerts.map((alert) => (
+                      <AlertRow key={alert.id} alert={alert} onResolve={handleResolve} />
+                    ))}
+                  </tbody>
+                </RuledTable>
               )}
-              <Separator />
-              <p className="text-xs text-muted-foreground text-center">
+              <p className="text-sm text-muted-foreground">
                 {total} alert{total !== 1 ? 's' : ''} total
               </p>
             </>

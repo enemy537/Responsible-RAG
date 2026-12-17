@@ -1,0 +1,5 @@
+beautifulsoup4==4.15.0
+langchain-text-splitters==1.1.2
+lxml==6.1.1
+pymupdf==1.27.2.3
+soupsieve==2.8.4

@@ -52,6 +52,11 @@ const config: Config = {
   				'5': 'hsl(var(--chart-5))'
   			}
   		},
+  		fontFamily: {
+  			sans: ['"Atkinson Hyperlegible"', 'system-ui', 'sans-serif'],
+  			display: ['Overpass', '"Atkinson Hyperlegible"', 'sans-serif'],
+  			mono: ['"Atkinson Hyperlegible Mono"', 'ui-monospace', 'monospace']
+  		},
   		borderRadius: {
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',

@@ -166,7 +166,7 @@ export default function UserDetailPage() {
               <UserIcon className="w-7 h-7 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl font-semibold font-display">{user.name || 'Unnamed User'}</h1>
+              <h1 className="text-xl font-bold font-display">{user.name || 'Unnamed User'}</h1>
               <p className="text-sm text-muted-foreground">{user.email}</p>
             </div>
           </div>

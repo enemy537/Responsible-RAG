@@ -1,8 +1,12 @@
+/** `youtube` is legacy: it can still appear on old sources but can no longer be created. */
 export type SourceType = 'pdf' | 'text' | 'audio' | 'webpage' | 'youtube';
+
+/** Source types an admin can add (media is uploaded as a file, never downloaded). */
+export const CREATABLE_SOURCE_TYPES: SourceType[] = ['pdf', 'text', 'audio', 'webpage'];
 
 export type ContentSensitivity = 'low' | 'medium' | 'high';
 
-export type SourceStatus = 'processing' | 'indexed' | 'error';
+export type SourceStatus = 'uploading' | 'processing' | 'transcribing' | 'indexed' | 'error';
 
 export interface Source {
   id: string;
@@ -21,6 +25,10 @@ export interface Source {
   status: SourceStatus;
   errorMessage: string | null;
   chunkCount: number;
+  /** Reference to the original file (the raw file is not kept). */
+  originalFilename?: string | null;
+  sizeBytes?: number | null;
+  sha256?: string | null;
 }
 
 export const SOURCE_TYPE_CONFIG: Record<SourceType, { label: string; icon: string; acceptTypes: string; color: string }> = {
@@ -37,9 +45,9 @@ export const SOURCE_TYPE_CONFIG: Record<SourceType, { label: string; icon: strin
     color: 'text-blue-500',
   },
   audio: {
-    label: 'Audio File',
+    label: 'Audio / Video File',
     icon: 'Mic',
-    acceptTypes: '.mp3,.wav,.m4a,.ogg,.flac',
+    acceptTypes: '.mp3,.wav,.m4a,.ogg,.flac,.mp4,.webm,.mov',
     color: 'text-purple-500',
   },
   webpage: {
@@ -49,7 +57,7 @@ export const SOURCE_TYPE_CONFIG: Record<SourceType, { label: string; icon: strin
     color: 'text-green-500',
   },
   youtube: {
-    label: 'YouTube Video',
+    label: 'YouTube Video (legacy)',
     icon: 'Youtube',
     acceptTypes: '',
     color: 'text-rose-500',

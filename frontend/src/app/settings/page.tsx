@@ -2,28 +2,14 @@
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  UserCheck,
-  Lock,
-  ArrowRightLeft,
-  FileText,
-  Trash2,
-  MessageSquare,
-  AlertTriangle,
-  Eye,
-} from 'lucide-react';
-import { motion } from 'framer-motion';
+import { ArrowRightLeft, Trash2, AlertTriangle, Eye } from 'lucide-react';
 import { format } from 'date-fns';
 import { AppShell } from '@/components/layout/AppShell';
 import { AuthGuard } from '@/components/AuthGuard';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Separator } from '@/components/ui/separator';
-import { Badge } from '@/components/ui/badge';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,6 +30,7 @@ import {
 import { useConsentStore } from '@/stores/consentStore';
 import { useProfileStore } from '@/stores/profileStore';
 import { useChatStore } from '@/stores/chatStore';
+import { useTheme } from '@/lib/themeProvider';
 import { getModeSwitchConfirmation } from '@/lib/utils/privacyHelpers';
 import { formatProfileForDisplay } from '@/lib/utils/privacyHelpers';
 import { cn } from '@/lib/utils';
@@ -53,6 +40,7 @@ export default function SettingsPage() {
   const consentStore = useConsentStore();
   const profileStore = useProfileStore();
   const chatStore = useChatStore();
+  const { theme, toggleTheme } = useTheme();
 
   const [showModeDialog, setShowModeDialog] = useState(false);
   const [showViewDataDialog, setShowViewDataDialog] = useState(false);
@@ -100,205 +88,176 @@ export default function SettingsPage() {
   return (
     <AuthGuard>
     <AppShell>
-      <div className="max-w-2xl mx-auto px-4 py-8 sm:py-12">
-        <div className="space-y-8">
-          {/* Page header */}
-          <div>
-            <h1 className="font-display text-2xl font-semibold text-foreground">
-              Privacy Settings
-            </h1>
-            <p className="text-muted-foreground text-sm mt-1">
-              Manage how your data is used and stored.
-            </p>
+      <div className="space-y-10">
+        <div className="space-y-2">
+          <h1 className="font-display text-3xl font-bold">Privacy settings</h1>
+          <p className="text-lg text-muted-foreground">
+            Manage how your data is used and stored.
+          </p>
+        </div>
+
+        <section aria-labelledby="appearance-heading" className="border-t border-border pt-8">
+          <h2 id="appearance-heading" className="font-display text-xl font-bold">
+            Appearance
+          </h2>
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <div>
+              <Label htmlFor="settings-dark-mode" className="cursor-pointer text-lg font-bold">
+                Dark mode
+              </Label>
+              <p className="text-base text-muted-foreground">
+                Use a dark background. Applies on this device.
+              </p>
+            </div>
+            <Switch
+              id="settings-dark-mode"
+              checked={theme === 'dark'}
+              onCheckedChange={() => toggleTheme()}
+            />
           </div>
+        </section>
 
-          {/* ── My Privacy Mode ────────────────────────── */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base font-display">
-                My Privacy Mode
-              </CardTitle>
-              <CardDescription className="text-sm">
-                Control how much personal information the system uses to tailor
-                your experience.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
-                <div
-                  className={cn(
-                    'w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0',
-                    isFull ? 'bg-primary/10' : 'bg-muted'
-                  )}
-                >
-                  {isFull ? (
-                    <UserCheck className="w-5 h-5 text-primary" />
-                  ) : (
-                    <Lock className="w-5 h-5 text-muted-foreground" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium">
-                    {isFull ? 'Full Profile Mode' : 'General Mode'}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {isFull
-                      ? 'Your profile is used to personalize AI responses to your accessibility needs, language preferences, and communication style.'
-                      : 'No personal information is stored about you. The AI will provide general responses without adaptation.'}
-                  </p>
-                </div>
-              </div>
+        <section aria-labelledby="mode-heading" className="border-t border-border pt-8">
+          <h2 id="mode-heading" className="font-display text-xl font-bold">
+            My privacy mode
+          </h2>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0 flex-1 basis-64">
+              <p className="text-lg font-bold">
+                {isFull ? 'Full Profile mode' : 'General mode'}
+              </p>
+              <p className="text-base text-muted-foreground">
+                {isFull
+                  ? 'Your profile is used to personalize AI responses to your accessibility needs, language preferences, and communication style.'
+                  : 'No personal information is stored about you. The AI will provide general responses without adaptation.'}
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              className="gap-2"
+              onClick={() => setShowModeDialog(true)}
+            >
+              <ArrowRightLeft className="w-4 h-4" aria-hidden />
+              Switch to {isFull ? 'General' : 'Full Profile'}
+            </Button>
+          </div>
+        </section>
 
-              <Button
-                variant="outline"
-                className="w-full gap-2"
-                onClick={() => setShowModeDialog(true)}
+        <section aria-labelledby="consent-heading" className="border-t border-border pt-8">
+          <h2 id="consent-heading" className="font-display text-xl font-bold">
+            Data consent
+          </h2>
+          <div className="mt-4 flex items-start justify-between gap-4">
+            <div className="flex-1">
+              <Label
+                htmlFor="settings-research-consent"
+                className="cursor-pointer text-lg font-bold"
               >
-                <ArrowRightLeft className="w-4 h-4" />
-                Switch to {isFull ? 'General' : 'Full Profile'} Mode
-              </Button>
-            </CardContent>
-          </Card>
+                Research data sharing
+              </Label>
+              <p className="text-base text-muted-foreground">
+                If enabled, anonymized snippets from your conversations may be used
+                by researchers to study how AI systems can better serve diverse
+                communities. Your identity is never revealed, and you can opt out at
+                any time.
+              </p>
+            </div>
+            <Switch
+              id="settings-research-consent"
+              checked={consentStore.researchDataConsent}
+              onCheckedChange={consentStore.setResearchDataConsent}
+            />
+          </div>
+        </section>
 
-          {/* ── Data Consent ───────────────────────────── */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base font-display">
-                Data Consent
-              </CardTitle>
-              <CardDescription className="text-sm">
-                Manage how your data contributes to improving the system.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1.5 flex-1">
-                  <Label
-                    htmlFor="settings-research-consent"
-                    className="text-sm font-medium cursor-pointer"
-                  >
-                    Research data sharing
-                  </Label>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    If enabled, anonymized snippets from your conversations may
-                    be used by researchers to study how AI systems can better
-                    serve diverse communities. Your identity is never revealed,
-                    and you can opt out at any time.
-                  </p>
-                </div>
-                <Switch
-                  id="settings-research-consent"
-                  checked={consentStore.researchDataConsent}
-                  onCheckedChange={consentStore.setResearchDataConsent}
-                />
+        <section aria-labelledby="data-heading" className="border-t border-border pt-8">
+          <h2 id="data-heading" className="font-display text-xl font-bold">
+            My data
+          </h2>
+          <div className="mt-4 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0 flex-1 basis-64">
+                <p className="text-lg font-bold">Stored information</p>
+                <p className="text-base text-muted-foreground">
+                  See what we have stored about you.
+                </p>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* ── My Data ────────────────────────────────── */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base font-display">My Data</CardTitle>
-              <CardDescription className="text-sm">
-                See what we have stored, or delete it all.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
               <Button
                 variant="outline"
-                className="w-full gap-2 justify-start"
+                className="gap-2"
                 onClick={() => setShowViewDataDialog(true)}
               >
-                <Eye className="w-4 h-4" />
-                View what we have stored about you
+                <Eye className="w-4 h-4" aria-hidden />
+                View my data
               </Button>
-
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0 flex-1 basis-64">
+                <p className="text-lg font-bold text-rust">Delete everything</p>
+                <p className="text-base text-muted-foreground">
+                  Permanently remove your profile, consent choices, and stored data.
+                </p>
+              </div>
               <Button
                 variant="outline"
-                className="w-full gap-2 justify-start text-destructive hover:text-destructive border-destructive/30 hover:border-destructive/50 hover:bg-destructive/5"
+                className="gap-2 border-rust text-rust hover:bg-rust/10 hover:text-rust"
                 onClick={() => setShowDeleteDialog(true)}
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-4 h-4" aria-hidden />
                 Delete all my data
               </Button>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
+        </section>
 
-          {/* ── Communications History ─────────────────── */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base font-display">
-                Communications History
-              </CardTitle>
-              <CardDescription className="text-sm">
-                {consentStore.researchDataConsent
-                  ? 'Your past conversations are listed below. You can delete individual conversations.'
-                  : 'No conversation data is stored for your account.'}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {consentStore.researchDataConsent ? (
-                chatStore.conversations.length > 0 ? (
-                  <div className="space-y-2 max-h-96 overflow-y-auto">
-                    {chatStore.conversations.map((convo) => (
-                      <div
-                        key={convo.id}
-                        className="flex items-center justify-between gap-3 p-3 rounded-lg border bg-card"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium truncate">
-                            {convo.title}
-                          </p>
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <p className="text-xs text-muted-foreground">
-                              {format(
-                                new Date(convo.createdAt),
-                                'MMM d, yyyy'
-                              )}
-                            </p>
-                            <span className="text-xs text-muted-foreground">
-                              ·
-                            </span>
-                            <p className="text-xs text-muted-foreground">
-                              {convo.messageCount} message
-                              {convo.messageCount !== 1 ? 's' : ''}
-                            </p>
-                          </div>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-muted-foreground hover:text-destructive flex-shrink-0"
-                          onClick={() => setDeletingConvoId(convo.id)}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+        <section aria-labelledby="history-heading" className="border-t border-border pt-8">
+          <h2 id="history-heading" className="font-display text-xl font-bold">
+            Communications history
+          </h2>
+          <p className="mt-1 text-base text-muted-foreground">
+            {consentStore.researchDataConsent
+              ? 'Your past conversations are listed below. You can delete individual conversations.'
+              : 'No conversation data is stored for your account.'}
+          </p>
+          <div className="mt-4">
+            {consentStore.researchDataConsent ? (
+              chatStore.conversations.length > 0 ? (
+                <ul className="max-h-96 divide-y divide-border overflow-y-auto border-y border-border">
+                  {chatStore.conversations.map((convo) => (
+                    <li
+                      key={convo.id}
+                      className="flex items-center justify-between gap-3 py-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-lg">{convo.title}</p>
+                        <p className="text-base text-muted-foreground">
+                          {format(new Date(convo.createdAt), 'MMM d, yyyy')}
+                          {' · '}
+                          {convo.messageCount} message
+                          {convo.messageCount !== 1 ? 's' : ''}
+                        </p>
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-6">
-                    <MessageSquare className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
-                    <p className="text-sm text-muted-foreground">
-                      No conversations yet.
-                    </p>
-                  </div>
-                )
+                      <Button
+                        variant="ghost"
+                        className="h-11 w-11 shrink-0 text-muted-foreground hover:text-rust"
+                        onClick={() => setDeletingConvoId(convo.id)}
+                        aria-label={`Delete conversation ${convo.title}`}
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
               ) : (
-                <div className="text-center py-6">
-                  <Lock className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
-                  <p className="text-sm text-muted-foreground">
-                    No conversation data is stored for your account.
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Enable research data sharing above to manage conversation
-                    history.
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+                <p className="text-lg">No conversations yet.</p>
+              )
+            ) : (
+              <p className="text-base text-muted-foreground">
+                Enable research data sharing above to manage conversation history.
+              </p>
+            )}
+          </div>
+        </section>
       </div>
 
       {/* ── Mode Switch Confirmation Dialog ───────────── */}
@@ -348,7 +307,7 @@ export default function SettingsPage() {
               internal identifiers.
             </DialogDescription>
           </DialogHeader>
-          <pre className="text-xs bg-muted/50 rounded-md p-4 overflow-x-auto whitespace-pre-wrap break-words font-mono leading-relaxed">
+          <pre className="text-base bg-muted rounded-md p-4 overflow-x-auto whitespace-pre-wrap break-words font-mono leading-relaxed">
             {profileJson}
           </pre>
         </DialogContent>
@@ -367,7 +326,7 @@ export default function SettingsPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-destructive" />
+              <AlertTriangle className="w-5 h-5 text-rust" />
               Delete all your data?
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -376,8 +335,8 @@ export default function SettingsPage() {
                   This will permanently delete your profile, consent preferences,
                   and all stored data. This action cannot be undone.
                 </p>
-                <div className="bg-destructive/5 border border-destructive/20 rounded-md p-3">
-                  <p className="text-xs text-destructive font-medium">
+                <div className="bg-rust/10 border border-rust/40 rounded-md p-3">
+                  <p className="text-base text-rust font-medium">
                     Please note: Deletion is processed with a 48-hour delay.
                     During this period, you can contact support to cancel the
                     request.

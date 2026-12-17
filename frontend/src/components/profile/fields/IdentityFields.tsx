@@ -51,7 +51,7 @@ export function IdentityFields({
                 checked={(watch('genderIdentity') ?? []).includes(opt.value)}
                 onCheckedChange={(checked) => handleGenderCheckbox(opt.value, checked === true)}
               />
-              <Label htmlFor={`gender-${opt.value}`} className="text-sm font-normal cursor-pointer">
+              <Label htmlFor={`gender-${opt.value}`} className="text-base font-normal cursor-pointer">
                 {opt.label}
               </Label>
             </div>
@@ -74,7 +74,7 @@ export function IdentityFields({
               }
             }}
           />
-          <Label htmlFor="gender-other-toggle" className="text-sm font-normal cursor-pointer">
+          <Label htmlFor="gender-other-toggle" className="text-base font-normal cursor-pointer">
             Other
           </Label>
         </div>
@@ -146,7 +146,7 @@ export function IdentityFields({
         hasPreferNotToSay
         htmlFor="immigrationStatus"
       >
-        <p className="text-xs text-muted-foreground mb-2">
+        <p className="text-sm text-muted-foreground mb-2">
           Immigration status can affect access to services and information. This is used only to
           improve the relevance of responses you receive.
         </p>

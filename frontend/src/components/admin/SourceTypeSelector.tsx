@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { SourceType } from '@/types/source';
-import { SOURCE_TYPE_CONFIG } from '@/types/source';
+import { CREATABLE_SOURCE_TYPES, SOURCE_TYPE_CONFIG } from '@/types/source';
 
 const typeIcons: Record<SourceType, React.ElementType> = {
   pdf: FileText,
@@ -36,7 +36,7 @@ interface SourceTypeSelectorProps {
   onChange: (type: SourceType) => void;
 }
 
-const sourceTypes: SourceType[] = ['pdf', 'text', 'audio', 'webpage', 'youtube'];
+const sourceTypes = CREATABLE_SOURCE_TYPES;
 
 export function SourceTypeSelector({ value, onChange }: SourceTypeSelectorProps) {
   return (
@@ -48,7 +48,7 @@ export function SourceTypeSelector({ value, onChange }: SourceTypeSelectorProps)
         </p>
       </div>
       <div
-        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4"
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"
         role="radiogroup"
         aria-label="Source type selection"
       >

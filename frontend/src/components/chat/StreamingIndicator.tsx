@@ -1,25 +1,21 @@
 'use client';
 
-import { motion } from 'framer-motion';
-
-export function StreamingIndicator({ text = 'Thinking...' }: { text?: string }) {
+/** Calm waiting state: three posts fade in turn. The pulse stops under reduced motion. */
+export function StreamingIndicator({ text = 'Thinking…' }: { text?: string }) {
   return (
-    <div className="flex items-center gap-2 px-4 py-2 text-sm text-muted-foreground">
-      <div className="flex items-center gap-1">
+    <div
+      role="status"
+      className="inline-flex items-center gap-3 rounded-lg border border-border bg-panel px-4 py-3 text-base text-muted-foreground"
+    >
+      <span className="flex items-end gap-1" aria-hidden>
         {[0, 1, 2].map((i) => (
-          <motion.span
+          <span
             key={i}
-            className="inline-block w-1.5 h-1.5 rounded-full bg-muted-foreground/60"
-            animate={{ y: [0, -4, 0] }}
-            transition={{
-              duration: 0.6,
-              repeat: Infinity,
-              delay: i * 0.15,
-              ease: 'easeInOut',
-            }}
+            className="inline-block w-2.5 h-4 rounded-t-md rounded-b-[2px] bg-ochre animate-pulse"
+            style={{ animationDelay: `${i * 200}ms` }}
           />
         ))}
-      </div>
+      </span>
       <span>{text}</span>
     </div>
   );

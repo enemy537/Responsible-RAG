@@ -53,6 +53,7 @@ export function toMessage(dto: MessageDTO): Message {
     role: dto.role,
     content: dto.content,
     citations: (dto.citations ?? []).map(toCitation),
+    unverified: dto.unverified ?? false,
     createdAt: dto.created_at,
     isStreaming: dto.is_streaming ?? false,
   };

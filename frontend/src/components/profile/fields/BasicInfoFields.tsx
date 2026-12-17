@@ -38,7 +38,7 @@ export function BasicInfoFields({ control, errors }: BasicInfoFieldsProps) {
           )}
         />
         {errors.preferredName && (
-          <p id="preferredName-error" className="text-sm text-destructive">
+          <p id="preferredName-error" className="text-base text-destructive">
             {errors.preferredName.message}
           </p>
         )}

@@ -6,6 +6,8 @@ export interface Message {
   role: 'user' | 'assistant';
   content: string;
   citations: Citation[];
+  /** A question answered without any valid citation. */
+  unverified?: boolean;
   createdAt: string;
   isStreaming?: boolean;
 }

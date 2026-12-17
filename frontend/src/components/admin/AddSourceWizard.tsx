@@ -1,59 +1,75 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Loader2 } from 'lucide-react';
+import { Check, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import { SourceTypeSelector } from '@/components/admin/SourceTypeSelector';
 import { FileUploadZone } from '@/components/admin/FileUploadZone';
 import { UrlInputCard } from '@/components/admin/UrlInputCard';
 import { MetadataForm } from '@/components/admin/MetadataForm';
-import { api } from '@/lib/api';
+import { api, isAbortError, uploadSourceFile, type UploadProgress } from '@/lib/api';
 import type { SourceType } from '@/types/source';
 import type { SourceMetadataFormData } from '@/lib/schemas/source.schema';
 import type { ExtractedMetadata } from '@/lib/utils/metadataExtractor';
-import type { UploadedFile as UploadedFileData } from '@/components/admin/FileUploadZone';
 import { cn } from '@/lib/utils';
 
 type WizardStep = 'type' | 'upload' | 'metadata';
 
-interface StepConfig {
-  key: WizardStep;
-  label: string;
-  number: number;
-}
-
-const steps: StepConfig[] = [
+const steps: { key: WizardStep; label: string; number: number }[] = [
   { key: 'type', label: 'Source Type', number: 1 },
-  { key: 'upload', label: 'Upload Content', number: 2 },
+  { key: 'upload', label: 'Content', number: 2 },
   { key: 'metadata', label: 'Metadata', number: 3 },
 ];
 
 const fileTypes: SourceType[] = ['pdf', 'text', 'audio'];
-const urlTypes: SourceType[] = ['webpage', 'youtube'];
+
+const PHASE_LABEL: Record<UploadProgress['phase'], string> = {
+  hashing: 'Checking file…',
+  uploading: 'Uploading…',
+  completing: 'Finishing…',
+};
+
+/** Source fields in the snake_case shape the API stores. */
+function toPayload(data: SourceMetadataFormData, sourceType: SourceType) {
+  return {
+    title: data.title,
+    source_type: sourceType,
+    authors: data.authors,
+    publication_date: data.publicationDate ?? null,
+    publisher: data.publisher ?? null,
+    url: data.url,
+    doi: data.doi ?? null,
+    language: data.language ?? null,
+    description: data.description ?? null,
+    tags: data.tags,
+    content_sensitivity: data.contentSensitivity,
+    internal_notes: data.internalNotes ?? null,
+  };
+}
 
 export function AddSourceWizard() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState<WizardStep>('type');
   const [selectedType, setSelectedType] = useState<SourceType | null>(null);
-  const [uploadedFiles, setUploadedFiles] = useState<UploadedFileData[]>([]);
+  const [file, setFile] = useState<File | null>(null);
   const [urlValue, setUrlValue] = useState('');
   const [fetchedMetadata, setFetchedMetadata] = useState<ExtractedMetadata | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [progress, setProgress] = useState<UploadProgress | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const stepIndex = steps.findIndex((s) => s.key === currentStep);
-
-  const goToStep = (step: WizardStep) => setCurrentStep(step);
+  const isFileType = selectedType !== null && fileTypes.includes(selectedType);
 
   const handleTypeSelect = (type: SourceType) => {
     setSelectedType(type);
-    goToStep('upload');
-  };
-
-  const handleUploadComplete = (files: UploadedFileData[]) => {
-    setUploadedFiles(files);
-    goToStep('metadata');
+    setFile(null);
+    setUrlValue('');
+    setFetchedMetadata(null);
+    setCurrentStep('upload');
   };
 
   const handleMetadataFetched = (url: string, metadata: ExtractedMetadata) => {
@@ -61,149 +77,98 @@ export function AddSourceWizard() {
     setFetchedMetadata(metadata);
   };
 
-  const handleUrlContinue = useCallback(async () => {
-    if (!urlValue) return;
-    setSubmitting(true);
-    try {
-      if (selectedType === 'youtube') {
-        // YouTube: submit for background transcription & ingestion
-        const payload = {
-          url: urlValue,
-          title: fetchedMetadata?.title || urlValue,
-          authors: fetchedMetadata?.authors || [],
-          publication_date: fetchedMetadata?.publicationDate || null,
-          publisher: fetchedMetadata?.publisher || 'YouTube',
-          description: fetchedMetadata?.description || null,
-          language: fetchedMetadata?.language || null,
-        };
-        await api.sources.uploadYouTube(payload);
-        toast.success('YouTube source submitted for processing');
-      } else {
-        // Webpage: submit for background scraping & ingestion
-        const payload = {
-          url: urlValue,
-          title: fetchedMetadata?.title || urlValue,
-          source_type: 'webpage',
-          authors: fetchedMetadata?.authors || [],
-          publication_date: fetchedMetadata?.publicationDate || null,
-          publisher: fetchedMetadata?.publisher || null,
-          description: fetchedMetadata?.description || null,
-          language: fetchedMetadata?.language || null,
-        };
-        await api.sources.uploadWebpage(payload);
-        toast.success('Webpage source submitted for processing');
-      }
-      navigate('/admin/sources');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to create source from URL';
-      toast.error(msg);
-    } finally {
-      setSubmitting(false);
-    }
-  }, [urlValue, fetchedMetadata, selectedType, navigate]);
-
-  const handleMetadataSubmit = async (data: SourceMetadataFormData) => {
-    setSubmitting(true);
-    try {
-      const metadataPayload = {
-        title: data.title,
-        source_type: selectedType!,
-        authors: data.authors,
-        publication_date: data.publicationDate ?? null,
-        publisher: data.publisher ?? null,
-        url: data.url,
-        doi: data.doi ?? null,
-        language: data.language ?? null,
-        description: data.description ?? null,
-        tags: data.tags,
-        content_sensitivity: data.contentSensitivity,
-        internal_notes: data.internalNotes ?? null,
-      };
-
-      if (uploadedFiles.length > 0) {
-        // Files are already uploaded (POST /upload). Now update metadata.
-        for (const f of uploadedFiles) {
-          if (f.sourceId) {
-            await api.sources.update(f.sourceId, metadataPayload);
-          }
+  const handleMetadataSubmit = useCallback(
+    async (data: SourceMetadataFormData) => {
+      if (!selectedType) return;
+      const payload = toPayload(data, selectedType);
+      setSubmitting(true);
+      try {
+        if (isFileType) {
+          if (!file) return;
+          const controller = new AbortController();
+          abortRef.current = controller;
+          setProgress({ phase: 'hashing', fraction: 0 });
+          await uploadSourceFile(file, {
+            metadata: payload,
+            onProgress: setProgress,
+            signal: controller.signal,
+          });
+          toast.success('Uploaded. The file is being processed in the background.');
+        } else {
+          await api.uploads.addUrl(data.url, payload);
+          toast.success('Webpage submitted for processing');
         }
-        toast.success('SAVED, processing now — your file is being chunked and embedded in the background.');
-      } else {
-        // Metadata-only source
-        await api.sources.create(metadataPayload);
-        toast.success('Source created');
+        navigate('/admin/sources');
+      } catch (err) {
+        if (isAbortError(err)) {
+          toast.info('Upload cancelled');
+        } else {
+          toast.error(err instanceof Error ? err.message : 'Failed to save source');
+        }
+      } finally {
+        abortRef.current = null;
+        setProgress(null);
+        setSubmitting(false);
       }
-      navigate('/admin/sources');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to save source';
-      toast.error(msg);
-    } finally {
-      setSubmitting(false);
-    }
-  };
+    },
+    [selectedType, isFileType, file, navigate],
+  );
 
   const handleBack = () => {
-    if (currentStep === 'upload') {
-      setCurrentStep('type');
-    } else if (currentStep === 'metadata') {
-      setCurrentStep('upload');
-    }
+    if (currentStep === 'upload') setCurrentStep('type');
+    else if (currentStep === 'metadata') setCurrentStep('upload');
   };
 
-  const metadataInitialData: Partial<SourceMetadataFormData> | undefined = fetchedMetadata
-    ? {
-        title: fetchedMetadata.title ?? undefined,
-        authors: fetchedMetadata.authors,
-        publicationDate: fetchedMetadata.publicationDate ?? undefined,
-        publisher: fetchedMetadata.publisher ?? undefined,
-        description: fetchedMetadata.description ?? undefined,
-        language: fetchedMetadata.language ?? undefined,
-      }
-    : undefined;
+  const metadataInitialData: Partial<SourceMetadataFormData> | undefined = isFileType
+    ? { title: file?.name.replace(/\.[^.]+$/, '') }
+    : fetchedMetadata || urlValue
+      ? {
+          title: fetchedMetadata?.title ?? undefined,
+          authors: fetchedMetadata?.authors,
+          publicationDate: fetchedMetadata?.publicationDate ?? undefined,
+          publisher: fetchedMetadata?.publisher ?? undefined,
+          description: fetchedMetadata?.description ?? undefined,
+          language: fetchedMetadata?.language ?? undefined,
+          url: urlValue,
+        }
+      : undefined;
+
+  const canContinue = isFileType ? file !== null : urlValue !== '';
 
   return (
     <div className="space-y-8">
-      {/* Step indicator */}
-      <div className="flex items-center justify-center gap-2">
+      {/* Step indicator: numbered trail posts */}
+      <h1 className="font-display text-xl font-bold border-b pb-3">Add source</h1>
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-2" aria-label="Steps">
         {steps.map((step, i) => {
           const isActive = step.key === currentStep;
           const isComplete = i < stepIndex;
           return (
-            <div key={step.key} className="flex items-center">
-              {i > 0 && (
-                <div
-                  className={cn(
-                    'w-8 sm:w-16 h-0.5 mx-1',
-                    isComplete ? 'bg-primary' : 'bg-muted-foreground/20'
-                  )}
-                />
-              )}
-              <div className="flex items-center gap-2">
-                <div
-                  className={cn(
-                    'w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold border-2 transition-colors',
-                    isActive
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : isComplete
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-muted-foreground/30 text-muted-foreground bg-background'
-                  )}
-                >
-                  {isComplete ? <Check className="w-4 h-4" /> : step.number}
-                </div>
-                <span
-                  className={cn(
-                    'text-sm font-medium hidden sm:inline',
-                    isActive ? 'text-foreground' : 'text-muted-foreground'
-                  )}
-                >
-                  {step.label}
-                </span>
-              </div>
-            </div>
+            <li
+              key={step.key}
+              aria-current={isActive ? 'step' : undefined}
+              className="flex items-center gap-2"
+            >
+              {i > 0 && <span aria-hidden className="h-px w-6 bg-border sm:w-12" />}
+              <span
+                aria-hidden
+                className={cn(
+                  'inline-flex h-7 min-w-7 items-start justify-center rounded-t-[0.9rem] rounded-b-[0.2rem] px-1.5 pt-1 font-display text-sm font-bold leading-none tabular-nums',
+                  isActive || isComplete
+                    ? 'bg-ochre text-ink'
+                    : 'border border-dashed border-muted-foreground text-muted-foreground',
+                )}
+              >
+                {step.number}
+              </span>
+              <span className={cn('text-base', isActive ? 'font-bold text-foreground' : 'text-muted-foreground')}>
+                {step.label}
+                {isComplete && <Check className="ml-1 inline h-4 w-4" aria-label="done" />}
+              </span>
+            </li>
           );
         })}
-      </div>
+      </ol>
 
       {/* Step content */}
       <div>
@@ -213,34 +178,17 @@ export function AddSourceWizard() {
 
         {currentStep === 'upload' && selectedType && (
           <div className="space-y-6">
-            {fileTypes.includes(selectedType) && (
-              <FileUploadZone
-                sourceType={selectedType}
-                onUploadComplete={handleUploadComplete}
-              />
+            {isFileType ? (
+              <FileUploadZone sourceType={selectedType} file={file} onFileChange={setFile} />
+            ) : (
+              <UrlInputCard onMetadataFetched={handleMetadataFetched} />
             )}
-            {urlTypes.includes(selectedType) && (
-              <div className="space-y-4">
-                <UrlInputCard
-                  sourceType={selectedType}
-                  onMetadataFetched={handleMetadataFetched}
-                />
-                {fetchedMetadata && (
-                  <div className="flex justify-end">
-                    <Button onClick={handleUrlContinue} disabled={submitting}>
-                      {submitting ? (
-                        <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Creating source…</>
-                      ) : (
-                        'Continue to metadata →'
-                      )}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-            <div className="flex justify-start">
+            <div className="flex justify-between">
               <Button variant="outline" onClick={handleBack}>
                 ← Back
+              </Button>
+              <Button disabled={!canContinue} onClick={() => setCurrentStep('metadata')}>
+                Continue to metadata →
               </Button>
             </div>
           </div>
@@ -254,8 +202,27 @@ export function AddSourceWizard() {
               onSubmit={handleMetadataSubmit}
               disabled={submitting}
             />
+
+            {progress && (
+              <div className="space-y-2 rounded-lg border bg-card p-4" aria-live="polite">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
+                    {PHASE_LABEL[progress.phase]}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {Math.round(progress.fraction * 100)}%
+                  </span>
+                </div>
+                <Progress value={progress.fraction * 100} className="h-1.5" />
+                <Button variant="outline" size="sm" onClick={() => abortRef.current?.abort()}>
+                  <X className="w-4 h-4 mr-1" /> Cancel upload
+                </Button>
+              </div>
+            )}
+
             <div className="flex justify-start">
-              <Button variant="outline" onClick={handleBack}>
+              <Button variant="outline" onClick={handleBack} disabled={submitting}>
                 ← Back
               </Button>
             </div>

@@ -1,5 +1,6 @@
 /** Chat, conversation, and citation DTOs (mirroring the backend schemas). */
 
+
 export interface CitationDTO {
   id: string;
   source_id: string;
@@ -31,6 +32,7 @@ export interface ChatResponseDTO {
   message_id: string;
   profile_key?: string | null;
   intent?: 'meta' | 'smalltalk' | 'question';
+  unverified?: boolean;
 }
 
 export interface ChatStartersDTO {
@@ -43,6 +45,7 @@ export interface MessageDTO {
   role: 'user' | 'assistant';
   content: string;
   citations: CitationDTO[];
+  unverified?: boolean;
   is_streaming: boolean;
   created_at: string;
 }
@@ -58,9 +61,12 @@ export interface ConversationListItemDTO {
 
 export interface ConversationListResponseDTO {
   conversations: ConversationListItemDTO[];
-  total: number;
-  page: number;
-  limit: number;
+  next_cursor: string | null;
+}
+
+export interface MessageListResponseDTO {
+  messages: MessageDTO[];
+  next_cursor: string | null;
 }
 
 export interface CreateConversationDTO {
@@ -72,7 +78,6 @@ export interface ConversationResponseDTO {
   id: string;
   title: string;
   profile_key?: string | null;
-  messages: MessageDTO[];
   message_count: number;
   created_at: string;
   updated_at: string;

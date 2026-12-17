@@ -36,11 +36,11 @@ export function SensitiveFieldGroup({
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         {htmlFor ? (
-          <Label htmlFor={htmlFor} className="text-sm font-medium">
+          <Label htmlFor={htmlFor} className="text-base font-medium">
             {label}
           </Label>
         ) : (
-          <Label className="text-sm font-medium">{label}</Label>
+          <Label className="text-base font-medium">{label}</Label>
         )}
         <Tooltip>
           <TooltipTrigger asChild>
@@ -62,11 +62,11 @@ export function SensitiveFieldGroup({
         <CollapsibleTrigger asChild>
           <button
             type="button"
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors group"
+            className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors group"
           >
             <ChevronDown
               className={cn(
-                'w-3 h-3 transition-transform',
+                'w-4 h-4 transition-transform',
                 isOpen && 'rotate-180'
               )}
             />
@@ -76,7 +76,7 @@ export function SensitiveFieldGroup({
           </button>
         </CollapsibleTrigger>
         <CollapsibleContent className="mt-2">
-          <p className="text-xs text-muted-foreground bg-muted/50 rounded-md p-3 leading-relaxed">
+          <p className="text-sm text-muted-foreground bg-muted rounded-md p-3 leading-relaxed">
             {description}
             {hasPreferNotToSay && (
               <>

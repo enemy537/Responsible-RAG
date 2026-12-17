@@ -1,7 +1,19 @@
 'use client';
 
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton as BaseSkeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+
+/** Birch-and-border tint; the pulse is dropped under reduced motion. */
+function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <BaseSkeleton
+      aria-hidden
+      className={cn('bg-border motion-reduce:animate-none', className)}
+      {...props}
+    />
+  );
+}
 
 export function MessageListSkeleton() {
   return (
@@ -54,7 +66,7 @@ export function ProfileFormSkeleton() {
 
 export function DashboardCardSkeleton() {
   return (
-    <Card>
+    <Card className="bg-panel">
       <CardHeader className="pb-2">
         <Skeleton className="h-4 w-24 rounded" />
       </CardHeader>

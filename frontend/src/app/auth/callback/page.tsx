@@ -33,13 +33,14 @@ export default function AuthCallbackPage() {
       try {
         const payload = decodeJwt(token);
         const role: AuthUser['role'] = payload.role === 'admin' ? 'admin' : 'user';
-        const email = (payload.sub as string) || '';
+        const userId = (payload.sub as string) || '';
+        let email = '';
 
         // Temporarily store token so the api helper can read it for the /me call
         const tempUser: AuthUser = {
-          id: email,
+          id: userId,
           email,
-          displayName: email.split('@')[0],
+          displayName: 'Account',
           role,
           emailVerified: true,
         };
@@ -51,17 +52,18 @@ export default function AuthCallbackPage() {
         }
 
         // Fetch the real profile (includes name from Google / database)
-        let displayName = email.split('@')[0];
+        let displayName = 'Account';
         try {
           const profile: AuthUserDTO = await api.auth.me();
-          displayName = profile.name || displayName;
+          email = profile.email || email;
+          displayName = profile.name || email.split('@')[0] || displayName;
         } catch {
           // /me may be unavailable for brand-new users; fall back gracefully
         }
 
         // Update the store with the real name
         const realUser: AuthUser = {
-          id: email,
+          id: userId,
           email,
           displayName,
           role,
@@ -83,8 +85,8 @@ export default function AuthCallbackPage() {
 
   return (
     <div className="flex items-center justify-center min-h-screen">
-      <div className="flex items-center gap-2 text-muted-foreground text-sm">
-        <Loader2 className="w-4 h-4 animate-spin" />
+      <div className="flex items-center gap-2 text-muted-foreground text-base">
+        <Loader2 className="size-5 animate-spin" />
         Completing sign in…
       </div>
     </div>

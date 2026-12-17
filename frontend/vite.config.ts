@@ -32,8 +32,16 @@ export default defineConfig({
       },
     },
   },
+  worker: { format: 'es' },
   server: {
     port: 3000,
     host: true,
+    // Same-origin API in dev too, so the browser never needs CORS.
+    proxy: {
+      '/api': {
+        target: process.env.VITE_DEV_API_TARGET || 'http://localhost:8000',
+        changeOrigin: true,
+      },
+    },
   },
 });

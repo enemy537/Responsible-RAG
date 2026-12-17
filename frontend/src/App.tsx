@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Toaster } from '@/components/ui/sonner';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Providers } from '@/components/Providers';
@@ -13,6 +13,8 @@ const VerifyEmailPage = lazy(() => import('@/app/auth/verify-email/page'));
 const CheckEmailPage = lazy(() => import('@/app/auth/check-email/page'));
 const AuthCallbackPage = lazy(() => import('@/app/auth/callback/page'));
 const ResetPasswordPage = lazy(() => import('@/app/auth/reset-password/page'));
+const PrivacyPage = lazy(() => import('@/app/privacy/page'));
+const NotFoundPage = lazy(() => import('@/app/not-found'));
 const ChatPage = lazy(() => import('@/app/chat/page'));
 const ConversationPage = lazy(() => import('@/app/chat/[conversationId]/page'));
 const OnboardingWelcome = lazy(() => import('@/app/onboarding/welcome/page'));
@@ -28,6 +30,8 @@ const AddSourcePage = lazy(() => import('@/app/admin/sources/new/page'));
 const SourceDetailPage = lazy(() => import('@/app/admin/sources/[id]/page'));
 const AdminUsersPage = lazy(() => import('@/app/admin/users/page'));
 const AdminUserDetailPage = lazy(() => import('@/app/admin/users/[userId]/page'));
+const AdminTurnsPage = lazy(() => import('@/app/admin/turns/page'));
+const AdminTurnDetailPage = lazy(() => import('@/app/admin/turns/[messageId]/page'));
 
 function PageLoader() {
   return (
@@ -54,6 +58,7 @@ export default function App() {
               <Route path="/auth/verify-email" element={<VerifyEmailPage />} />
               <Route path="/auth/callback" element={<AuthCallbackPage />} />
               <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/chat" element={<ChatPage />} />
                 <Route path="/chat/:conversationId" element={<ConversationPage />} />
                 <Route path="/onboarding/welcome" element={<OnboardingWelcome />} />
@@ -69,7 +74,9 @@ export default function App() {
                 <Route path="/admin/sources/:id" element={<SourceDetailPage />} />
                 <Route path="/admin/users" element={<AdminUsersPage />} />
                 <Route path="/admin/users/:userId" element={<AdminUserDetailPage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="/admin/turns" element={<AdminTurnsPage />} />
+                <Route path="/admin/turns/:messageId" element={<AdminTurnDetailPage />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
           </BrowserRouter>

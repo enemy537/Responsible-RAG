@@ -33,7 +33,6 @@ import { MetadataForm } from '@/components/admin/MetadataForm';
 import { ProcessingStatus } from '@/components/admin/ProcessingStatus';
 import { api, type SourceResponseDTO } from '@/lib/api';
 import { SOURCE_TYPE_CONFIG, type SourceType } from '@/types/source';
-import { getYouTubeEmbedUrl, getYouTubeVideoId } from '@/lib/utils/metadataExtractor';
 import { cn } from '@/lib/utils';
 
 const typeIcons: Record<SourceType, React.ElementType> = {
@@ -43,6 +42,14 @@ const typeIcons: Record<SourceType, React.ElementType> = {
   webpage: Globe,
   youtube: Youtube,
 };
+
+const IN_PROGRESS = ['uploading', 'processing', 'transcribing'];
+
+function formatBytes(n: number): string {
+  if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(2)} GB`;
+  if (n >= 1024 ** 2) return `${(n / 1024 ** 2).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(n / 1024))} KB`;
+}
 
 export default function SourceDetailPage() {
   const params = useParams();
@@ -65,6 +72,16 @@ export default function SourceDetailPage() {
       }
     })();
   }, [id]);
+
+  // Refresh the status while the source is still being ingested.
+  const inProgress = source !== null && IN_PROGRESS.includes(source.status);
+  useEffect(() => {
+    if (!inProgress) return;
+    const t = setInterval(() => {
+      api.sources.get(id).then(setSource).catch(() => undefined);
+    }, 3000);
+    return () => clearInterval(t);
+  }, [inProgress, id]);
 
   const handleDelete = async () => {
     try {
@@ -125,10 +142,10 @@ export default function SourceDetailPage() {
   const TypeIcon = typeIcons[sourceType];
   const typeConfig = SOURCE_TYPE_CONFIG[sourceType];
 
-  const videoId = sourceType === 'youtube' && source.url ? getYouTubeVideoId(source.url) : null;
-  const embedUrl = videoId ? getYouTubeEmbedUrl(videoId) : null;
-
   const metadataItems = [
+    { label: 'Original file', value: source.original_filename || '—' },
+    { label: 'Size', value: source.size_bytes != null ? formatBytes(source.size_bytes) : '—' },
+    { label: 'SHA-256', value: source.sha256 || '—' },
     { label: 'Title', value: source.title },
     { label: 'Type', value: typeConfig.label },
     { label: 'Authors', value: source.authors.join(', ') },
@@ -166,7 +183,7 @@ export default function SourceDetailPage() {
                   {typeConfig.label}
                 </Badge>
               </div>
-              <h1 className="text-2xl font-semibold font-display">{source.title}</h1>
+              <h1 className="text-xl font-bold font-display">{source.title}</h1>
             </div>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
@@ -229,22 +246,6 @@ export default function SourceDetailPage() {
                       </p>
                     </div>
                   )}
-                  {sourceType === 'youtube' && embedUrl && (
-                    <div className="aspect-video rounded-lg overflow-hidden border bg-black">
-                      <iframe
-                        src={embedUrl}
-                        title={source.title}
-                        className="w-full h-full"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                      />
-                    </div>
-                  )}
-                  {sourceType === 'youtube' && !embedUrl && (
-                    <div className="aspect-video rounded-lg border bg-muted flex items-center justify-center">
-                      <Youtube className="w-12 h-12 text-rose-400" />
-                    </div>
-                  )}
                   {sourceType === 'text' && (
                     <div className="rounded-lg border bg-muted p-4 font-mono text-xs text-muted-foreground space-y-1 max-h-64 overflow-y-auto">
                       <p>{'{ Markdown / Text content preview }'}</p>
@@ -265,10 +266,10 @@ export default function SourceDetailPage() {
                       <p className="text-xs text-muted-foreground">Audio player placeholder</p>
                     </div>
                   )}
-                  {sourceType === 'webpage' && source.url && (
+                  {(sourceType === 'webpage' || sourceType === 'youtube') && source.url && (
                     <div className="rounded-lg border bg-muted p-4 text-center">
                       <Globe className="w-10 h-10 text-green-400 mx-auto mb-3" />
-                      <p className="text-sm font-medium mb-2">Webpage</p>
+                      <p className="text-sm font-medium mb-2">Original page</p>
                       <a
                         href={source.url}
                         target="_blank"
@@ -336,6 +337,8 @@ export default function SourceDetailPage() {
                             >
                               {source.url} <ExternalLink className="w-3 h-3" />
                             </a>
+                          ) : item.label === 'SHA-256' ? (
+                            <span className="font-mono text-xs break-all">{item.value}</span>
                           ) : (
                             <span>{item.value}</span>
                           )}

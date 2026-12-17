@@ -2,14 +2,22 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import { formatDistanceToNow } from 'date-fns';
+import { Link } from 'react-router-dom';
 import {
   Plus,
   Search,
-  MessageSquare,
   Trash2,
   Pencil,
   Check,
   X,
+  ChevronsUpDown,
+  User,
+  Settings,
+  LogOut,
+  MessageCircle,
+  Database,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +34,16 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { ProfileModeBadge } from '@/components/chat/ProfileModeBadge';
+import { useAuth } from '@/hooks/useAuth';
+import { useTheme } from '@/lib/themeProvider';
+import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
@@ -39,7 +57,8 @@ import type { Conversation } from '@/types/chat';
 interface ConversationSidebarProps {
   onNewConversation: () => void;
   onSelectConversation: (id: string) => void;
-  isMobile?: boolean;
+  /** Closes the rail sheet after a link inside it is followed. */
+  onNavigate?: () => void;
 }
 
 function groupConversations(conversations: Conversation[]) {
@@ -106,21 +125,24 @@ function ConversationItem({
     addSuffix: false,
   });
 
+  const startRename = () => {
+    setEditValue(conversation.title);
+    setIsEditing(true);
+  };
+
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        <button
-          onClick={onSelect}
-          onDoubleClick={handleDoubleClick}
+        <div
           className={cn(
-            'w-full text-left px-3 py-2.5 rounded-lg transition-colors group',
+            'group relative flex items-start gap-1 rounded-md transition-colors',
             isActive
-              ? 'bg-primary/10 text-primary'
-              : 'hover:bg-accent text-foreground'
+              ? 'bg-sidebar-accent ring-1 ring-sidebar-foreground/40'
+              : 'hover:bg-sidebar-accent/60'
           )}
         >
           {isEditing ? (
-            <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+            <div className="flex w-full items-center gap-1 p-1.5">
               <Input
                 value={editValue}
                 onChange={(e) => setEditValue(e.target.value)}
@@ -128,55 +150,80 @@ function ConversationItem({
                   if (e.key === 'Enter') handleSaveRename();
                   if (e.key === 'Escape') handleCancelRename();
                 }}
-                className="h-7 text-sm"
+                className="h-8 text-base bg-panel text-foreground"
+                aria-label="Conversation title"
                 autoFocus
               />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 flex-shrink-0"
+              <button
+                type="button"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-sidebar-accent"
                 onClick={handleSaveRename}
                 aria-label="Save rename"
               >
-                <Check className="w-3 h-3" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 flex-shrink-0"
+                <Check className="w-4 h-4" aria-hidden />
+              </button>
+              <button
+                type="button"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-sidebar-accent"
                 onClick={handleCancelRename}
                 aria-label="Cancel rename"
               >
-                <X className="w-3 h-3" />
-              </Button>
+                <X className="w-4 h-4" aria-hidden />
+              </button>
             </div>
           ) : (
             <>
-              <p
-                className="text-sm font-medium leading-snug line-clamp-2"
-                title={conversation.title}
+              <button
+                type="button"
+                onClick={onSelect}
+                onDoubleClick={startRename}
+                aria-current={isActive ? 'page' : undefined}
+                className="flex min-w-0 flex-1 items-start gap-2 px-3 py-2.5 text-left"
               >
-                {conversation.title}
-              </p>
-              <div className="flex items-center gap-2 mt-0.5">
-                <p className="text-xs text-muted-foreground truncate flex-1">
-                  {conversation.lastMessage ?? 'No messages'}
-                </p>
-                <span className="text-xs text-muted-foreground flex-shrink-0">
-                  {relativeTime}
+                <span
+                  className={cn(
+                    'mt-[0.55rem] h-2 w-2 shrink-0 rounded-full',
+                    isActive ? 'bg-ochre' : 'bg-transparent'
+                  )}
+                  aria-hidden
+                />
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={cn(
+                      'block text-base leading-snug line-clamp-2',
+                      isActive && 'font-bold'
+                    )}
+                    title={conversation.title}
+                  >
+                    {conversation.title}
+                  </span>
+                  <span className="block text-sm text-sidebar-muted">{relativeTime}</span>
                 </span>
+              </button>
+              <div className="flex shrink-0 items-center pr-1 pt-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
+                <button
+                  type="button"
+                  onClick={startRename}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-sidebar-accent"
+                  aria-label={`Rename ${conversation.title}`}
+                >
+                  <Pencil className="w-4 h-4" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={onDelete}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-sidebar-accent"
+                  aria-label={`Delete ${conversation.title}`}
+                >
+                  <Trash2 className="w-4 h-4" aria-hidden />
+                </button>
               </div>
             </>
           )}
-        </button>
+        </div>
       </ContextMenuTrigger>
       <ContextMenuContent>
-        <ContextMenuItem
-          onClick={() => {
-            setEditValue(conversation.title);
-            setIsEditing(true);
-          }}
-        >
+        <ContextMenuItem onClick={startRename}>
           <Pencil className="w-4 h-4 mr-2" />
           Rename
         </ContextMenuItem>
@@ -189,10 +236,66 @@ function ConversationItem({
   );
 }
 
+function RailAccount({ onNavigate }: { onNavigate?: () => void }) {
+  const { user, isAdmin, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  return (
+    <div className="border-t border-sidebar-border px-4 pt-3 pb-4 space-y-3">
+      <ProfileModeBadge variant="sidebar" />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className="flex w-full min-h-11 items-center justify-between gap-2 rounded-md px-2 text-base hover:bg-sidebar-accent"
+          >
+            <span className="truncate">{user?.displayName || 'Account'}</span>
+            <span className="inline-flex items-center gap-1 text-sm text-sidebar-muted">
+              Settings
+              <ChevronsUpDown className="w-4 h-4" aria-hidden />
+            </span>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" side="top" className="w-56">
+          <DropdownMenuItem asChild>
+            <Link to="/profile" onClick={onNavigate}>
+              <User className="w-4 h-4" /> Profile
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/settings" onClick={onNavigate}>
+              <Settings className="w-4 h-4" /> Settings
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/feedback" onClick={onNavigate}>
+              <MessageCircle className="w-4 h-4" /> Feedback
+            </Link>
+          </DropdownMenuItem>
+          {isAdmin && (
+            <DropdownMenuItem asChild>
+              <Link to="/admin" onClick={onNavigate}>
+                <Database className="w-4 h-4" /> Admin
+              </Link>
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onClick={toggleTheme}>
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={logout} variant="destructive">
+            <LogOut className="w-4 h-4" /> Log out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
 export function ConversationSidebar({
   onNewConversation,
   onSelectConversation,
-  isMobile = false,
+  onNavigate,
 }: ConversationSidebarProps) {
   const {
     conversations,
@@ -241,55 +344,48 @@ export function ConversationSidebar({
   );
 
   return (
-    <div className="flex flex-col h-full bg-sidebar">
-      {/* Header */}
-      <div className="p-3 border-b border-sidebar-border space-y-2">
-        <Button
+    <div
+      data-surface="rail"
+      className="flex flex-col h-full bg-sidebar text-sidebar-foreground"
+    >
+      <div className="px-5 pt-6 pb-4 space-y-4">
+        <p className="font-display text-2xl font-bold leading-tight">Responsible RAG</p>
+        <button
+          type="button"
           onClick={onNewConversation}
-          className="w-full justify-start gap-2"
-          size="sm"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-ochre px-5 text-lg font-bold text-ink hover:bg-[#E4B037] transition-colors"
         >
-          <Plus className="w-4 h-4" />
-          New conversation
-        </Button>
+          <Plus className="w-5 h-5" aria-hidden />
+          New question
+        </button>
         <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-sidebar-muted"
+            aria-hidden
+          />
           <Input
-            placeholder="Search conversations…"
+            type="search"
+            placeholder="Search past questions"
+            aria-label="Search past questions"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8 h-8 text-sm"
+            className="h-10 pl-9 text-base bg-transparent border-sidebar-foreground/50 text-sidebar-foreground placeholder:text-sidebar-muted"
           />
         </div>
       </div>
 
-      {/* Conversation list */}
-      <ScrollArea className="flex-1">
-        <div className="p-2 space-y-4">
+      <ScrollArea className="flex-1 min-h-0">
+        <div className="px-3 pb-3 space-y-4">
+          <h2 className="px-3 pt-1 text-lg font-bold">Past questions</h2>
           {grouped.length === 0 && (
-            <div className="text-center py-8 px-4">
-              <MessageSquare className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
-              <p className="text-sm text-muted-foreground">
-                {searchQuery ? 'No matching conversations' : 'No conversations yet'}
-              </p>
-              {!searchQuery && (
-                <Button
-                  variant="link"
-                  size="sm"
-                  onClick={onNewConversation}
-                  className="text-primary mt-1"
-                >
-                  Start your first conversation
-                </Button>
-              )}
-            </div>
+            <p className="px-3 py-6 text-base text-sidebar-muted">
+              {searchQuery ? 'No past question matches your search.' : 'No past questions yet. Ask your first one above.'}
+            </p>
           )}
 
           {grouped.map((group) => (
-            <div key={group.label}>
-              <p className="px-3 py-1 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                {group.label}
-              </p>
+            <section key={group.label} aria-label={group.label}>
+              <h3 className="px-3 pb-1 text-base font-normal text-sidebar-muted">{group.label}</h3>
               <div className="space-y-0.5">
                 {group.conversations.map((conv) => (
                   <ConversationItem
@@ -302,10 +398,12 @@ export function ConversationSidebar({
                   />
                 ))}
               </div>
-            </div>
+            </section>
           ))}
         </div>
       </ScrollArea>
+
+      <RailAccount onNavigate={onNavigate} />
 
       {/* Delete confirmation dialog */}
       <AlertDialog

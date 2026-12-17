@@ -35,6 +35,15 @@ function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+/**
+ * Auth headers for an arbitrary URL: only same-origin targets (the API itself)
+ * get the Bearer token; third-party presigned URLs must not.
+ */
+export function authHeaderFor(url: string): Record<string, string> {
+  const sameOrigin = url.startsWith('/') || url.startsWith(window.location.origin);
+  return sameOrigin ? authHeaders() : {};
+}
+
 async function raiseForStatus(res: Response): Promise<never> {
   const body = await res.json().catch(() => ({ detail: res.statusText }));
   // The id is in the body so it survives CORS and non-header-aware clients;
@@ -57,18 +66,6 @@ export async function apiRequest<T>(
     method,
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
-
-  if (!res.ok) await raiseForStatus(res);
-  return res.json() as Promise<T>;
-}
-
-/** Perform a multipart upload and return the parsed response. */
-export async function apiUpload<T>(path: string, formData: FormData): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    method: 'POST',
-    headers: authHeaders(),
-    body: formData,
   });
 
   if (!res.ok) await raiseForStatus(res);

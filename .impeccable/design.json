@@ -1,0 +1,351 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T09:33:23.675625+00:00",
+  "title": "Design System: Responsible RAG",
+  "extensions": {
+    "colorMeta": {
+      "forest": {
+        "role": "primary",
+        "displayName": "Forest",
+        "canonical": "#1F3A2E",
+        "tonalRamp": [
+          "#0C1712",
+          "#13231C",
+          "#192E25",
+          "#1F3A2E",
+          "#576B62",
+          "#8F9C96",
+          "#C0C8C4",
+          "#E9EBEA"
+        ]
+      },
+      "birch": {
+        "role": "neutral",
+        "displayName": "Birch",
+        "canonical": "#EEF1EC",
+        "tonalRamp": [
+          "#5F605E",
+          "#8F918E",
+          "#BEC1BD",
+          "#EEF1EC",
+          "#F2F4F1",
+          "#F6F8F6",
+          "#FAFBFA",
+          "#FDFEFD"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#14201A",
+        "tonalRamp": [
+          "#080D0A",
+          "#0C1310",
+          "#101A15",
+          "#14201A",
+          "#4F5853",
+          "#8A908C",
+          "#BDC1BF",
+          "#E8E9E8"
+        ]
+      },
+      "ochre": {
+        "role": "primary",
+        "displayName": "Trail-post Ochre",
+        "canonical": "#D9A21B",
+        "tonalRamp": [
+          "#57410B",
+          "#826110",
+          "#AE8216",
+          "#D9A21B",
+          "#E2B954",
+          "#ECD08D",
+          "#F4E5BF",
+          "#FBF6E8"
+        ]
+      },
+      "ochre-ink": {
+        "role": "primary",
+        "displayName": "Ochre Ink",
+        "canonical": "#7A5A00",
+        "tonalRamp": [
+          "#312400",
+          "#493600",
+          "#624800",
+          "#7A5A00",
+          "#9B8340",
+          "#BCAC80",
+          "#DAD1B8",
+          "#F2EEE6"
+        ]
+      },
+      "rust": {
+        "role": "signal",
+        "displayName": "Trail-closed Rust",
+        "canonical": "#B5452A",
+        "tonalRamp": [
+          "#481C11",
+          "#6D2919",
+          "#913722",
+          "#B5452A",
+          "#C8745F",
+          "#DAA294",
+          "#EACBC3",
+          "#F8ECEA"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#666666",
+          "#999999",
+          "#CCCCCC",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF"
+        ]
+      },
+      "trail-ground": {
+        "role": "neutral",
+        "displayName": "Trail Ground",
+        "canonical": "#E6EBE4",
+        "tonalRamp": [
+          "#5C5E5B",
+          "#8A8D89",
+          "#B8BCB6",
+          "#E6EBE4",
+          "#ECF0EB",
+          "#F2F5F2",
+          "#F8F9F7",
+          "#FCFDFC"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#CBD3CB",
+        "tonalRamp": [
+          "#515451",
+          "#7A7F7A",
+          "#A2A9A2",
+          "#CBD3CB",
+          "#D8DED8",
+          "#E5E9E5",
+          "#F0F3F0",
+          "#FAFBFA"
+        ]
+      },
+      "input-edge": {
+        "role": "neutral",
+        "displayName": "Input Edge",
+        "canonical": "#8A988F",
+        "tonalRamp": [
+          "#373D39",
+          "#535B56",
+          "#6E7A72",
+          "#8A988F",
+          "#A7B2AB",
+          "#C4CCC7",
+          "#DEE2E0",
+          "#F3F5F4"
+        ]
+      },
+      "moss-text": {
+        "role": "neutral",
+        "displayName": "Moss Text",
+        "canonical": "#4A5A51",
+        "tonalRamp": [
+          "#1E2420",
+          "#2C3631",
+          "#3B4841",
+          "#4A5A51",
+          "#77837C",
+          "#A4ACA8",
+          "#CCD1CE",
+          "#EDEEEE"
+        ]
+      },
+      "rail-text": {
+        "role": "neutral",
+        "displayName": "Rail Text",
+        "canonical": "#B9C9BE",
+        "tonalRamp": [
+          "#4A504C",
+          "#6F7972",
+          "#94A198",
+          "#B9C9BE",
+          "#CAD6CE",
+          "#DCE4DE",
+          "#EBF0ED",
+          "#F8FAF8"
+        ]
+      },
+      "ochre-wash": {
+        "role": "neutral",
+        "displayName": "Ochre Wash",
+        "canonical": "#F3E4B8",
+        "tonalRamp": [
+          "#615B4A",
+          "#92896E",
+          "#C2B693",
+          "#F3E4B8",
+          "#F6EBCA",
+          "#F9F2DC",
+          "#FCF7EB",
+          "#FEFCF8"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All reading text at 18px."
+      },
+      "ui": {
+        "displayName": "UI",
+        "purpose": "Buttons, labels, badges."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Ids, hashes, timestamps, scores."
+      }
+    },
+    "shadows": [
+      {
+        "name": "active-ring",
+        "value": "0 0 0 2px var(--panel), 0 0 0 4px var(--ink)",
+        "purpose": "Highlight on the active trail post; the only depth cue."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The single 160ms post-to-card highlight. Off under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "<768px"
+      },
+      {
+        "name": "tablet",
+        "value": "768px"
+      },
+      {
+        "name": "desktop",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action per view: Ask, New question, Sign in.",
+      "html": "<button class=\"ds-btn-primary\">Ask</button>",
+      "css": ".ds-btn-primary{background:#D9A21B;color:#14201A;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;font-weight:700;font-size:16px;height:44px;padding:0 20px;border:0;border-radius:10px;cursor:pointer;transition:background-color 160ms cubic-bezier(0.16,1,0.3,1)}.ds-btn-primary:hover{background:#E4B037}.ds-btn-primary:focus-visible{outline:2px solid #14201A;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Forest secondary action.",
+      "html": "<button class=\"ds-btn-secondary\">Edit profile</button>",
+      "css": ".ds-btn-secondary{background:#1F3A2E;color:#EEF1EC;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;font-weight:700;font-size:16px;height:44px;padding:0 20px;border:0;border-radius:10px;cursor:pointer}.ds-btn-secondary:hover{background:#2A4A3B}.ds-btn-secondary:focus-visible{outline:2px solid #14201A;outline-offset:2px}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Panel field with an input-edge border and ink focus outline.",
+      "html": "<input class=\"ds-input\" placeholder=\"Ask a question…\">",
+      "css": ".ds-input{background:#FFFFFF;color:#14201A;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;font-size:18px;height:44px;padding:0 14px;border:1px solid #8A988F;border-radius:10px;width:320px}.ds-input::placeholder{color:#4A5A51}.ds-input:focus-visible{outline:2px solid #14201A;outline-offset:2px}"
+    },
+    {
+      "name": "Trail Post",
+      "kind": "chip",
+      "refersTo": "trail-post",
+      "description": "Inline citation marker; [n] is the nth retrieved chunk.",
+      "html": "<p class=\"ds-prose\">Biometrics supports secure recognition<span class=\"ds-post\" tabindex=\"0\">1</span>.</p>",
+      "css": ".ds-prose{font-family:'Atkinson Hyperlegible',system-ui,sans-serif;font-size:18px;line-height:1.6;color:#14201A}.ds-post{display:inline-flex;justify-content:center;min-width:1.35rem;height:1.35rem;margin:0 .1rem;padding:.28rem .3rem 0;vertical-align:-.08em;background:#D9A21B;color:#14201A;border-radius:.65rem .65rem .15rem .15rem;font-family:Overpass,system-ui,sans-serif;font-weight:700;font-size:.875rem;line-height:1;font-variant-numeric:tabular-nums;cursor:pointer;transition:box-shadow 160ms cubic-bezier(0.16,1,0.3,1)}.ds-post:hover{background:#E4B037}.ds-post:focus-visible{outline:none;box-shadow:0 0 0 2px #FFFFFF,0 0 0 4px #14201A}"
+    },
+    {
+      "name": "Post Card",
+      "kind": "card",
+      "refersTo": "post-card",
+      "description": "Fixed-format source card in the Trail of sources column.",
+      "html": "<article class=\"ds-card\"><span class=\"ds-card-post\">1</span><div><h3>A multifaceted role of biometrics in online security</h3><p class=\"ds-meta\">Marina L Gavrilova · 2022</p><p class=\"ds-ex\">“Marina L. Gavrilova, Fahim Anzum…”</p></div></article>",
+      "css": ".ds-card{display:flex;gap:12px;width:300px;background:#FFFFFF;border:1px solid #CBD3CB;border-radius:10px;padding:16px;color:#14201A;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;transition:border-color 160ms}.ds-card:hover{border-color:#14201A;background:#FBF4E1}.ds-card h3{margin:0;font-size:16px;font-weight:700;line-height:1.35}.ds-card-post{flex:none;display:inline-flex;justify-content:center;min-width:1.5rem;height:1.5rem;padding-top:.3rem;background:#D9A21B;border-radius:.65rem .65rem .15rem .15rem;font-family:Overpass,sans-serif;font-weight:700;font-size:.875rem}.ds-meta{margin:6px 0 0;font-size:14px;color:#4A5A51}.ds-ex{margin:6px 0 0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+    },
+    {
+      "name": "Trail Closed Notice",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "The no-source decline: rust frame, plain sentence.",
+      "html": "<div class=\"ds-closed\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M10 2v20M10 4h8l2 3-2 3h-8M10 12H4l-2 3 2 3h6\"/></svg><strong>Trail closed. No source in the knowledge base covers this.</strong></div>",
+      "css": ".ds-closed{display:flex;gap:10px;align-items:flex-start;width:420px;padding:20px;border:2px solid #B5452A;border-radius:10px;background:#FFFFFF;color:#B5452A;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;font-size:18px;line-height:1.35}"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "rail",
+      "description": "Forest rail with an active item.",
+      "html": "<nav class=\"ds-rail\"><a href=\"#\">Chat</a><a href=\"#\" aria-current=\"page\">Profile</a><a href=\"#\">Settings</a></nav>",
+      "css": ".ds-rail{display:flex;flex-direction:column;gap:4px;width:280px;padding:16px 12px;background:#1F3A2E;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;}.ds-rail a{color:#EEF1EC;text-decoration:none;padding:10px 12px;border-radius:10px;font-size:16px}.ds-rail a:hover{background:rgba(238,241,236,.14)}.ds-rail a[aria-current=page]{background:rgba(238,241,236,.14);box-shadow:inset 0 0 0 1px rgba(238,241,236,.25);font-weight:700}.ds-rail a:focus-visible{outline:2px solid #D9A21B;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Trail Panel",
+    "overview": "A park interpretive panel tells you something true and shows you where it came from. This product does the same for answers about responsible AI: every claim carries a numbered trail post, and every post leads to a named source. When no source exists, the trail is closed, and the screen says so plainly.\n\nThe world lends palette, type and one signature move; the screens stay ordinary, well-made app UI (Operate mode). No wood grain, no pictograms, no costume. Readers are the public: seniors, teens, newcomers, people with low vision. Legibility outranks expression everywhere.",
+    "keyCharacteristics": [
+      "A forest-green rail holds navigation on every signed-in screen; birch is the reading ground.",
+      "Ochre is a fill that carries ink text. It marks citations and the one primary action per view.",
+      "Rust is reserved for \"trail closed\" declines and errors. Nothing else is red.",
+      "Atkinson Hyperlegible at 18px for reading; Overpass for headings. Two weights only.",
+      "Admin screens use the same world in a dense, ruled register."
+    ],
+    "rules": [
+      {
+        "name": "The Closed Trail Rule",
+        "body": "Rust means \"this was not answered from a source\" or \"this failed\". Using it for anything decorative breaks the signal readers rely on.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Weights Rule",
+        "body": "400 and 700, nothing else. Hierarchy comes from size and space.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Kicker Rule",
+        "body": "No eyebrow label above a heading. The heading speaks for itself.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep one ochre primary action per view.",
+      "Do show the decline plainly; never dress a missing source up as an answer.",
+      "Do theme browser surfaces: selection, caret, scrollbars, focus rings, underline offset."
+    ],
+    "donts": [
+      "Don't use rust for anything but declines, errors and destructive actions.",
+      "Don't put ochre text on birch.",
+      "Don't add kickers, gradient text, glass, hard offset shadows or icon-heading-text card grids.",
+      "Don't use the monospace face for anything but data."
+    ]
+  }
+}

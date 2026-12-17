@@ -26,22 +26,23 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-background p-6">
-          <div className="max-w-md text-center space-y-4">
-            <div className="mx-auto w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
-              <AlertTriangle className="w-8 h-8 text-destructive" />
+        <div className="flex min-h-dvh items-center justify-center bg-background p-6 text-foreground">
+          <div role="alert" className="max-w-md space-y-4">
+            <div className="flex items-center gap-3 text-rust">
+              <AlertTriangle className="h-6 w-6 shrink-0" aria-hidden />
+              <h1 className="font-display text-2xl font-bold">Something went wrong</h1>
             </div>
-            <h1 className="text-2xl font-display font-semibold">Something went wrong</h1>
-            <p className="text-muted-foreground">
+            <p className="text-lg">
               We encountered an unexpected error. Please try refreshing the page.
             </p>
             {this.state.error && (
-              <details className="text-sm text-muted-foreground text-left bg-muted p-3 rounded-lg">
-                <summary className="cursor-pointer font-medium">Error details</summary>
+              <details className="rounded-md border border-border bg-muted p-3 text-base text-muted-foreground">
+                <summary className="cursor-pointer font-bold">Error details</summary>
                 <pre className="mt-2 whitespace-pre-wrap">{this.state.error.message}</pre>
               </details>
             )}
             <Button
+              className="bg-ochre text-ink hover:bg-[#E4B037]"
               onClick={() => {
                 this.setState({ hasError: false, error: null });
                 window.location.reload();

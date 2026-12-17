@@ -14,14 +14,18 @@ export interface SourceResponseDTO {
   tags: string[];
   content_sensitivity: string;
   internal_notes: string | null;
-  status: 'processing' | 'indexed' | 'error';
+  status: 'uploading' | 'processing' | 'transcribing' | 'indexed' | 'error';
   error_message: string | null;
   chunk_count: number;
+  /** Reference to the original file. The raw file itself is not kept after ingestion. */
+  original_filename?: string | null;
+  size_bytes?: number | null;
+  sha256?: string | null;
 }
 
+/** One page of the source list; ``total`` counts every match of the filters. */
 export interface SourceListResponseDTO {
   sources: SourceResponseDTO[];
-  /** Every source matching the filters, not just this page. */
   total: number;
   page: number;
   limit: number;
@@ -37,8 +41,8 @@ export type SourceSortField =
 
 /** Query for one page of the source list; filtering happens server-side. */
 export interface SourceListParams {
+  /** 1-based page number. */
   page?: number;
-  /** Page size, 1-100. */
   limit?: number;
   status?: string;
   sourceType?: string;
@@ -46,21 +50,6 @@ export interface SourceListParams {
   q?: string;
   sort?: SourceSortField;
   dir?: 'asc' | 'desc';
-}
-
-export interface SourceCreateRequestDTO {
-  title: string;
-  source_type: string;
-  authors?: string[];
-  publication_date?: string | null;
-  publisher?: string | null;
-  url: string;
-  doi?: string | null;
-  language?: string | null;
-  description?: string | null;
-  tags?: string[];
-  content_sensitivity?: string;
-  internal_notes?: string | null;
 }
 
 export interface SourceUpdateRequestDTO {
@@ -75,41 +64,6 @@ export interface SourceUpdateRequestDTO {
   tags?: string[];
   content_sensitivity?: string;
   internal_notes?: string | null;
-}
-
-export interface WebPageUploadRequestDTO {
-  url: string;
-  title: string;
-  source_type?: string;
-  authors?: string[];
-  publication_date?: string | null;
-  publisher?: string | null;
-  language?: string | null;
-  description?: string | null;
-  tags?: string[];
-  content_sensitivity?: string;
-  internal_notes?: string | null;
-}
-
-export interface YouTubeUploadRequestDTO {
-  url: string;
-  title: string;
-  authors?: string[];
-  publication_date?: string | null;
-  publisher?: string | null;
-  language?: string | null;
-  description?: string | null;
-  tags?: string[];
-  content_sensitivity?: string;
-  internal_notes?: string | null;
-}
-
-export interface UploadResponseDTO {
-  id: string;
-  filename: string;
-  source_type: string;
-  status: 'processing' | 'indexed' | 'error';
-  chunk_count: number;
 }
 
 export interface StatsResponseDTO {

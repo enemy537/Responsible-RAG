@@ -62,19 +62,17 @@ function ForgotPasswordForm() {
   if (isSubmitted) {
     return (
       <AuthLayout>
-        <div className="space-y-6 text-center">
-          <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-            <Mail className="w-6 h-6 text-primary" />
-          </div>
+        <div className="space-y-6">
+          <Mail className="size-8 text-primary" aria-hidden="true" />
           <div className="space-y-1.5">
-            <h1 className="text-2xl font-display font-semibold">Check your email</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="text-3xl font-display font-bold">Check your email</h1>
+            <p className="text-base text-muted-foreground">
               If an account exists with that email, we&apos;ve sent a password reset link.
             </p>
           </div>
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 text-sm text-primary font-medium hover:text-primary/80"
+            className="inline-flex items-center gap-1.5 text-base text-foreground font-bold underline"
           >
             <ArrowLeft className="size-4" />
             Back to sign in
@@ -88,10 +86,10 @@ function ForgotPasswordForm() {
     <AuthLayout>
       <div className="space-y-6">
         <div className="space-y-1.5">
-          <h1 className="text-2xl font-display font-semibold text-center">
+          <h1 className="text-3xl font-display font-bold">
             Reset your password
           </h1>
-          <p className="text-sm text-muted-foreground text-center">
+          <p className="text-base text-muted-foreground">
             Enter your email and we&apos;ll send you a link to reset your password.
           </p>
         </div>
@@ -114,14 +112,14 @@ function ForgotPasswordForm() {
 
             <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
               {isSubmitting ? (
-                <><Loader2 className="size-4 animate-spin" /> Sending link…</>
+                <><Loader2 className="size-5 animate-spin" /> Sending link…</>
               ) : 'Send reset link'}
             </Button>
           </form>
         </Form>
 
         <div className="text-center">
-          <Link to="/login" className="inline-flex items-center gap-1.5 text-sm text-primary font-medium hover:text-primary/80">
+          <Link to="/login" className="inline-flex items-center gap-1.5 text-base text-foreground font-bold underline">
             <ArrowLeft className="size-4" />
             Back to sign in
           </Link>
@@ -163,11 +161,9 @@ function SetNewPasswordForm({ token }: { token: string }) {
     <AuthLayout>
       <div className="space-y-6">
         <div className="space-y-1.5">
-          <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-            <Lock className="w-6 h-6 text-primary" />
-          </div>
-          <h1 className="text-2xl font-display font-semibold text-center">Set new password</h1>
-          <p className="text-sm text-muted-foreground text-center">Enter your new password below.</p>
+          <Lock className="size-8 text-primary" aria-hidden="true" />
+          <h1 className="text-3xl font-display font-bold">Set new password</h1>
+          <p className="text-base text-muted-foreground">Enter your new password below.</p>
         </div>
 
         <Form {...form}>
@@ -212,7 +208,7 @@ function SetNewPasswordForm({ token }: { token: string }) {
 
             <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
               {isSubmitting ? (
-                <><Loader2 className="size-4 animate-spin" /> Resetting…</>
+                <><Loader2 className="size-5 animate-spin" /> Resetting…</>
               ) : 'Reset password'}
             </Button>
           </form>

@@ -1,0 +1,3 @@
+# cp backend.hcl.example backend.hcl, then fill in the bucket printed by `terraform -chdir=bootstrap output`.
+bucket = "responsible-rag-tfstate-<account-id>"
+region = "us-east-2"

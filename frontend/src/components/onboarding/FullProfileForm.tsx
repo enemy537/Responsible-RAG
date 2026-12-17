@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -30,6 +30,7 @@ const subStepVariants = {
 };
 
 export function FullProfileForm({ onComplete }: FullProfileFormProps) {
+  const reduceMotion = useReducedMotion();
   const {
     control,
     errors,
@@ -79,33 +80,33 @@ export function FullProfileForm({ onComplete }: FullProfileFormProps) {
 
   return (
     <div className="space-y-6">
-      <div className="text-center space-y-2">
-        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+      <div className="space-y-2">
+        <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           Tell us about yourself
         </h2>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-foreground text-lg leading-relaxed max-w-[70ch]">
           This helps us tailor responses to your needs. Only your preferred name is required —
           everything else is optional.
         </p>
       </div>
 
       {/* Sub-step indicator */}
-      <div className="flex items-center justify-center gap-3">
+      <div className="flex items-center gap-3" role="group" aria-label="Profile steps">
         {([1, 2, 3] as SubStep[]).map((step) => (
           <div key={step} className="flex items-center gap-2">
             <div
               className={cn(
-                'w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium transition-colors',
-                subStep === step && 'bg-primary text-primary-foreground',
-                subStep > step && 'bg-primary/20 text-primary',
-                subStep < step && 'bg-muted text-muted-foreground'
+                'size-9 rounded-full border-2 flex items-center justify-center text-base font-display font-bold tabular-nums',
+                subStep === step && 'bg-card border-ink text-ink ring-2 ring-ink ring-offset-2 ring-offset-background',
+                subStep > step && 'bg-ochre border-ochre text-ink',
+                subStep < step && 'bg-card border-input text-muted-foreground'
               )}
               aria-current={subStep === step ? 'step' : undefined}
             >
-              {subStep > step ? <Check className="w-4 h-4" /> : step}
+              {subStep > step ? <Check className="size-5" aria-label="done" /> : step}
             </div>
             {step < 3 && (
-              <div className={cn('w-8 h-0.5', subStep > step ? 'bg-primary/30' : 'bg-muted')} />
+              <div className={cn('w-8 h-0.5', subStep > step ? 'bg-ochre' : 'bg-border')} />
             )}
           </div>
         ))}
@@ -122,17 +123,17 @@ export function FullProfileForm({ onComplete }: FullProfileFormProps) {
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ duration: 0.25, ease: 'easeInOut' }}
+              transition={{ duration: reduceMotion ? 0 : 0.25, ease: 'easeInOut' }}
               className="space-y-5"
             >
-              <h3 className="font-display text-lg font-semibold">Basic Info</h3>
+              <h3 className="font-display text-lg font-bold">Basic Info</h3>
 
               <BasicInfoFields control={control} errors={errors} />
 
               <div className="flex justify-end pt-2">
                 <Button type="button" onClick={goSubNext} className="gap-1">
                   Continue
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="size-5" />
                 </Button>
               </div>
             </motion.div>
@@ -147,10 +148,10 @@ export function FullProfileForm({ onComplete }: FullProfileFormProps) {
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ duration: 0.25, ease: 'easeInOut' }}
+              transition={{ duration: reduceMotion ? 0 : 0.25, ease: 'easeInOut' }}
               className="space-y-6"
             >
-              <h3 className="font-display text-lg font-semibold">Identity</h3>
+              <h3 className="font-display text-lg font-bold">Identity</h3>
 
               <IdentityFields
                 control={control}
@@ -165,12 +166,12 @@ export function FullProfileForm({ onComplete }: FullProfileFormProps) {
 
               <div className="flex justify-between pt-2">
                 <Button type="button" variant="ghost" onClick={goSubBack} className="gap-1">
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="size-5" />
                   Back
                 </Button>
                 <Button type="button" onClick={goSubNext} className="gap-1">
                   Continue
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="size-5" />
                 </Button>
               </div>
             </motion.div>
@@ -185,21 +186,21 @@ export function FullProfileForm({ onComplete }: FullProfileFormProps) {
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ duration: 0.25, ease: 'easeInOut' }}
+              transition={{ duration: reduceMotion ? 0 : 0.25, ease: 'easeInOut' }}
               className="space-y-6"
             >
-              <h3 className="font-display text-lg font-semibold">Accessibility</h3>
+              <h3 className="font-display text-lg font-bold">Accessibility</h3>
 
               <AccessibilityFields control={control} watch={watch} handleDisabilityCheckbox={handleDisabilityCheckbox} />
 
               <div className="flex justify-between pt-2">
                 <Button type="button" variant="ghost" onClick={goSubBack} className="gap-1">
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="size-5" />
                   Back
                 </Button>
                 <Button type="submit" className="gap-1">
                   Complete setup
-                  <Check className="w-4 h-4" />
+                  <Check className="size-5" />
                 </Button>
               </div>
             </motion.div>

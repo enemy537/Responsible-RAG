@@ -104,23 +104,18 @@ export function ProfileProcessingStep({ onComplete, userProfile }: ProfileProces
 
   if (error) {
     return (
-      <div className="space-y-6 text-center py-12">
-        <div className="flex justify-center">
-          <div className="w-14 h-14 rounded-full bg-destructive/10 flex items-center justify-center">
-            <Sparkles className="w-7 h-7 text-destructive" />
-          </div>
-        </div>
-        <div className="space-y-2">
-          <h2 className="font-display text-2xl font-semibold text-foreground">
+      <div className="space-y-6 py-12 max-w-[70ch]">
+                <div className="space-y-2">
+          <h2 className="font-display text-2xl font-bold text-foreground">
             Something went wrong
           </h2>
-          <p className="text-muted-foreground text-sm max-w-md mx-auto">
+          <p className="text-muted-foreground text-base">
             {error}
           </p>
         </div>
         <button
           onClick={() => { setError(null); setStage('preparing'); setProgress(0); }}
-          className="text-primary hover:underline text-sm font-medium"
+          className="inline-flex min-h-11 items-center text-foreground underline text-base font-bold"
         >
           Try again
         </button>
@@ -131,19 +126,19 @@ export function ProfileProcessingStep({ onComplete, userProfile }: ProfileProces
   return (
     <div className="space-y-10 py-8">
       {/* Progress ring */}
-      <div className="flex flex-col items-center gap-4">
+      <div className="flex flex-col items-start gap-4">
         <div className="relative w-24 h-24">
           <svg className="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
             <circle
               cx="50" cy="50" r="42"
               fill="none"
-              stroke="hsl(var(--muted))"
+              stroke="var(--border)"
               strokeWidth="6"
             />
             <motion.circle
               cx="50" cy="50" r="42"
               fill="none"
-              stroke="hsl(var(--primary))"
+              stroke="var(--ochre)"
               strokeWidth="6"
               strokeLinecap="round"
               strokeDasharray={264}
@@ -160,9 +155,9 @@ export function ProfileProcessingStep({ onComplete, userProfile }: ProfileProces
               transition={{ duration: 0.3 }}
             >
               {stage === 'done' ? (
-                <CheckCircle2 className="w-8 h-8 text-primary" />
+                <CheckCircle2 className="w-8 h-8 text-ink" />
               ) : (
-                <Brain className="w-8 h-8 text-primary animate-pulse" />
+                <Brain className="w-8 h-8 text-ink animate-pulse" />
               )}
             </motion.div>
           </div>
@@ -170,7 +165,7 @@ export function ProfileProcessingStep({ onComplete, userProfile }: ProfileProces
       </div>
 
       {/* Stage label */}
-      <div className="text-center space-y-2">
+      <div className="space-y-2">
         <AnimatePresence mode="wait">
           <motion.div
             key={stage}
@@ -179,10 +174,10 @@ export function ProfileProcessingStep({ onComplete, userProfile }: ProfileProces
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.3 }}
           >
-            <h2 className="font-display text-2xl font-semibold text-foreground">
+            <h2 className="font-display text-2xl font-bold text-foreground">
               {STAGES.find((s) => s.key === stage)?.label}
             </h2>
-            <p className="text-muted-foreground text-sm mt-2">
+            <p className="text-muted-foreground text-base mt-2">
               {STAGES.find((s) => s.key === stage)?.description}
             </p>
           </motion.div>
@@ -190,7 +185,7 @@ export function ProfileProcessingStep({ onComplete, userProfile }: ProfileProces
       </div>
 
       {/* Stage timeline */}
-      <div className="max-w-sm mx-auto space-y-3">
+      <div className="max-w-sm space-y-3">
         {STAGES.filter((s) => s.key !== 'done').map((s) => {
           const stageOrder = ['preparing', 'retrieving', 'generating'];
           const currentIdx = stageOrder.indexOf(stage);
@@ -202,22 +197,22 @@ export function ProfileProcessingStep({ onComplete, userProfile }: ProfileProces
             <div
               key={s.key}
               className={cn(
-                'flex items-center gap-3 text-sm transition-all duration-300',
-                isPast && 'text-muted-foreground/60',
-                isActive && 'text-foreground font-medium',
-                !isPast && !isActive && 'text-muted-foreground/40'
+                'flex items-center gap-3 text-base transition-all duration-300',
+                isPast && 'text-muted-foreground',
+                isActive && 'text-foreground font-bold',
+                !isPast && !isActive && 'text-muted-foreground'
               )}
             >
               <div
                 className={cn(
-                  'w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 transition-colors',
-                  isPast && 'bg-primary/20 text-primary',
-                  isActive && 'bg-primary text-primary-foreground',
-                  !isPast && !isActive && 'bg-muted text-muted-foreground/40'
+                  'size-7 rounded-full flex items-center justify-center flex-shrink-0 transition-colors',
+                  isPast && 'bg-ochre text-ink',
+                  isActive && 'bg-card border-2 border-ink text-ink',
+                  !isPast && !isActive && 'bg-muted text-muted-foreground'
                 )}
               >
                 {isPast ? (
-                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <CheckCircle2 className="size-4" />
                 ) : (
                   <div className={cn('w-2 h-2 rounded-full bg-current')} />
                 )}

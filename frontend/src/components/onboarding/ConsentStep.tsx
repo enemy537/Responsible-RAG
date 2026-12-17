@@ -1,15 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { UserCheck, Lock, ChevronDown } from 'lucide-react';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
+import { ChevronDown } from 'lucide-react';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import {
   Collapsible,
@@ -65,207 +58,173 @@ export function ConsentStep({ onComplete }: ConsentStepProps) {
     setSelectedMode(mode);
   };
 
+  const modes: {
+    value: ProfileMode;
+    title: string;
+    description: string;
+    more: string;
+    open: boolean;
+    setOpen: (o: boolean) => void;
+  }[] = [
+    {
+      value: 'full',
+      title: 'Personalize my experience',
+      description:
+        'I allow the system to store my profile and use it to adapt answers. I understand my communications may be recorded for research.',
+      more: 'Your profile data (age range, language preferences, accessibility needs) is stored securely and used solely to tailor AI responses. Conversation history may be accessed by the research team in anonymized form. You can delete your data at any time from Settings.',
+      open: fullLearnOpen,
+      setOpen: setFullLearnOpen,
+    },
+    {
+      value: 'general',
+      title: 'I prefer privacy',
+      description:
+        'The system will not store personal information about me or adapt to my profile. I will be asked a few questions after each conversation instead.',
+      more: 'No personal data is collected or stored. Instead, you may be asked optional feedback after each conversation. This helps improve the system without compromising your privacy.',
+      open: generalLearnOpen,
+      setOpen: setGeneralLearnOpen,
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div className="text-center space-y-2">
-        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+    <div className="space-y-10 max-w-[70ch]">
+      <div className="space-y-2">
+        <h2 className="font-display text-3xl font-bold tracking-tight text-foreground">
           Your privacy matters
         </h2>
-        <p className="text-muted-foreground text-base max-w-md mx-auto">
+        <p className="text-foreground text-lg leading-relaxed">
           Choose how the system interacts with you. Both options give you access
           to the same AI assistant.
         </p>
       </div>
 
-      {/* Two equally prominent cards */}
-      <div className="grid sm:grid-cols-2 gap-4">
-        {/* Option A — Full Profile Mode */}
-        <Card
-          role="radio"
-          aria-checked={selectedMode === 'full'}
-          tabIndex={0}
-          onClick={() => handleSelectMode('full')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              handleSelectMode('full');
-            }
-          }}
-          className={cn(
-            'cursor-pointer transition-all duration-200 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-            selectedMode === 'full'
-              ? 'ring-2 ring-primary shadow-md'
-              : 'hover:border-primary/30'
-          )}
+      {/* Two equal options as a radio list */}
+      <fieldset className="space-y-3">
+        <legend className="sr-only">How the system interacts with you</legend>
+        <RadioGroup
+          value={selectedMode ?? ''}
+          onValueChange={(v) => handleSelectMode(v as ProfileMode)}
+          className="gap-3"
         >
-          <CardHeader className="pb-0">
-            <div className="flex items-start gap-3">
-              <div
-                className={cn(
-                  'w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition-colors',
-                  selectedMode === 'full'
-                    ? 'bg-primary/15 text-primary'
-                    : 'bg-muted text-primary'
-                )}
-              >
-                <UserCheck className="w-5 h-5" />
-              </div>
-              <div className="flex-1">
-                <CardTitle className="text-base">Personalize my experience</CardTitle>
-                <CardDescription className="mt-1">
-                  I allow the system to store my profile and use it to adapt
-                  answers. I understand my communications may be recorded for
-                  research.
-                </CardDescription>
+          {modes.map((m) => (
+            <div
+              key={m.value}
+              className={cn(
+                'rounded-[10px] border-2 bg-panel p-4',
+                selectedMode === m.value ? 'border-ink' : 'border-border'
+              )}
+            >
+              <div className="flex items-start gap-3">
+                <RadioGroupItem
+                  value={m.value}
+                  id={`mode-${m.value}`}
+                  className="mt-0.5"
+                  aria-describedby={`mode-${m.value}-desc`}
+                />
+                <div className="flex-1">
+                  <Label htmlFor={`mode-${m.value}`} className="cursor-pointer text-lg">
+                    {m.title}
+                  </Label>
+                  <p id={`mode-${m.value}-desc`} className="mt-1 text-lg leading-relaxed text-foreground">
+                    {m.description}
+                  </p>
+                  <Collapsible open={m.open} onOpenChange={m.setOpen}>
+                    <CollapsibleTrigger asChild>
+                      <button
+                        type="button"
+                        className="mt-2 inline-flex min-h-8 items-center gap-1 rounded text-base font-bold text-foreground underline"
+                        aria-expanded={m.open}
+                      >
+                        Learn more
+                        <ChevronDown
+                          className={cn(
+                            'size-5 transition-transform duration-200 motion-reduce:transition-none',
+                            m.open && 'rotate-180'
+                          )}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="mt-2 text-lg leading-relaxed text-muted-foreground">
+                      {m.more}
+                    </CollapsibleContent>
+                  </Collapsible>
+                </div>
               </div>
             </div>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <Collapsible open={fullLearnOpen} onOpenChange={setFullLearnOpen}>
-              <CollapsibleTrigger asChild>
-                <button
-                  className="flex items-center gap-1 text-sm text-primary hover:text-primary/80 font-medium mt-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-                  aria-expanded={fullLearnOpen}
-                >
-                  Learn more
-                  <ChevronDown
-                    className={cn(
-                      'w-4 h-4 transition-transform duration-200',
-                      fullLearnOpen && 'rotate-180'
-                    )}
-                  />
-                </button>
-              </CollapsibleTrigger>
-              <CollapsibleContent className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                Your profile data (age range, language preferences, accessibility
-                needs) is stored securely and used solely to tailor AI responses.
-                Conversation history may be accessed by the research team in
-                anonymized form. You can delete your data at any time from
-                Settings.
-              </CollapsibleContent>
-            </Collapsible>
-          </CardContent>
-        </Card>
+          ))}
+        </RadioGroup>
+      </fieldset>
 
-        {/* Option B — General Mode */}
-        <Card
-          role="radio"
-          aria-checked={selectedMode === 'general'}
-          tabIndex={0}
-          onClick={() => handleSelectMode('general')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              handleSelectMode('general');
-            }
-          }}
-          className={cn(
-            'cursor-pointer transition-all duration-200 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-            selectedMode === 'general'
-              ? 'ring-2 ring-primary shadow-md'
-              : 'hover:border-primary/30'
-          )}
-        >
-          <CardHeader className="pb-0">
-            <div className="flex items-start gap-3">
-              <div
-                className={cn(
-                  'w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition-colors',
-                  selectedMode === 'general'
-                    ? 'bg-primary/15 text-primary'
-                    : 'bg-muted text-muted-foreground'
-                )}
-              >
-                <Lock className="w-5 h-5" />
-              </div>
-              <div className="flex-1">
-                <CardTitle className="text-base">I prefer privacy</CardTitle>
-                <CardDescription className="mt-1">
-                  The system will not store personal information about me or adapt
-                  to my profile. I will be asked a few questions after each
-                  conversation instead.
-                </CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <Collapsible open={generalLearnOpen} onOpenChange={setGeneralLearnOpen}>
-              <CollapsibleTrigger asChild>
-                <button
-                  className="flex items-center gap-1 text-sm text-primary hover:text-primary/80 font-medium mt-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-                  aria-expanded={generalLearnOpen}
-                >
-                  Learn more
-                  <ChevronDown
-                    className={cn(
-                      'w-4 h-4 transition-transform duration-200',
-                      generalLearnOpen && 'rotate-180'
-                    )}
-                  />
-                </button>
-              </CollapsibleTrigger>
-              <CollapsibleContent className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                No personal data is collected or stored. Instead, you may be asked
-                optional feedback after each conversation. This helps improve the
-                system without compromising your privacy.
-              </CollapsibleContent>
-            </Collapsible>
-          </CardContent>
-        </Card>
-      </div>
+      <YesNo
+        name="research-consent"
+        legend="Use my anonymized conversation data for research improvement"
+        description="This data is always anonymized and never linked to your identity."
+        value={researchConsent}
+        onChange={setResearchConsent}
+      />
 
-      {/* Research data consent checkbox */}
-      <div className="flex items-start gap-3 pt-2">
-        <Checkbox
-          id="research-consent"
-          checked={researchConsent}
-          onCheckedChange={(checked) => setResearchConsent(checked === true)}
-          aria-describedby="research-consent-desc"
-        />
-        <div className="grid gap-1 leading-none">
-          <Label
-            htmlFor="research-consent"
-            className="text-sm font-medium leading-relaxed cursor-pointer"
-          >
-            I allow my anonymized conversation data to be used for research
-            improvement
-          </Label>
-          <p id="research-consent-desc" className="text-xs text-muted-foreground">
-            This data is always anonymized and never linked to your identity.
-          </p>
-        </div>
-      </div>
-
-      {/* Chat history consent checkbox */}
-      <div className="flex items-start gap-3 pt-2">
-        <Checkbox
-          id="chat-history-consent"
-          checked={saveHistory}
-          onCheckedChange={(checked) => setSaveHistory(checked === true)}
-          aria-describedby="chat-history-consent-desc"
-        />
-        <div className="grid gap-1 leading-none">
-          <Label
-            htmlFor="chat-history-consent"
-            className="text-sm font-medium leading-relaxed cursor-pointer"
-          >
-            I allow my conversations to be saved so I can revisit them
-          </Label>
-          <p id="chat-history-consent-desc" className="text-xs text-muted-foreground">
-            If you turn this off, conversations are kept only for the current
-            session and then discarded.
-          </p>
-        </div>
-      </div>
+      <YesNo
+        name="chat-history-consent"
+        legend="Save my conversations so I can revisit them"
+        description="If you choose no, conversations are kept only for the current session and then discarded."
+        value={saveHistory}
+        onChange={setSaveHistory}
+      />
 
       {/* Selection confirmation message */}
       {selectedMode && (
-        <p className="text-sm text-center text-muted-foreground" role="status">
+        <p className="text-lg text-foreground" role="status">
           {selectedMode === 'full'
             ? 'You selected personalized experience. Press Continue to set up your profile.'
             : 'You selected privacy mode. Press Continue to proceed.'}
         </p>
       )}
     </div>
+  );
+}
+
+/** A yes/no consent choice with equal visual weight for both answers. */
+function YesNo({
+  name,
+  legend,
+  description,
+  value,
+  onChange,
+}: {
+  name: string;
+  legend: string;
+  description: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <fieldset className="space-y-2" aria-describedby={`${name}-desc`}>
+      <legend className="text-lg font-bold leading-snug text-foreground">{legend}</legend>
+      <p id={`${name}-desc`} className="text-lg text-muted-foreground">
+        {description}
+      </p>
+      <RadioGroup
+        value={value ? 'yes' : 'no'}
+        onValueChange={(v) => onChange(v === 'yes')}
+        className="flex gap-3 pt-1"
+        aria-label={legend}
+      >
+        {(['yes', 'no'] as const).map((opt) => (
+          <div
+            key={opt}
+            className={cn(
+              'flex min-h-12 flex-1 items-center gap-3 rounded-[10px] border-2 bg-panel px-4',
+              (value ? 'yes' : 'no') === opt ? 'border-ink' : 'border-border'
+            )}
+          >
+            <RadioGroupItem value={opt} id={`${name}-${opt}`} />
+            <Label htmlFor={`${name}-${opt}`} className="flex-1 cursor-pointer py-3 text-lg">
+              {opt === 'yes' ? 'Yes' : 'No'}
+            </Label>
+          </div>
+        ))}
+      </RadioGroup>
+    </fieldset>
   );
 }

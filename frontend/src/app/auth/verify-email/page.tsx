@@ -30,13 +30,13 @@ type Status =
 
 function IconBadge({ tone, children }: { tone: 'teal' | 'amber' | 'rose'; children: React.ReactNode }) {
   const tones = {
-    teal: 'bg-teal-600/10 text-teal-600',
-    amber: 'bg-amber-500/10 text-amber-600',
-    rose: 'bg-rose-500/10 text-rose-600',
+    teal: "text-primary",
+    amber: "text-ochre-ink",
+    rose: "text-destructive",
   } as const;
   return (
     <div
-      className={`mx-auto w-12 h-12 rounded-full flex items-center justify-center ${tones[tone]}`}
+      className={tones[tone]}
       aria-hidden="true"
     >
       {children}
@@ -48,7 +48,7 @@ function BackToSignIn() {
   return (
     <Link
       to="/login"
-      className="inline-flex text-sm text-muted-foreground hover:text-foreground transition-colors"
+      className="inline-flex text-base text-muted-foreground hover:text-foreground transition-colors"
     >
       Back to sign in
     </Link>
@@ -139,13 +139,13 @@ export default function VerifyEmailPage() {
   switch (status.kind) {
     case 'verifying':
       content = (
-        <div className="space-y-6 text-center" role="status" aria-live="polite">
+        <div className="space-y-6" role="status" aria-live="polite">
           <IconBadge tone="teal">
-            <Loader2 className="w-6 h-6 animate-spin" />
+            <Loader2 className="size-8 animate-spin" />
           </IconBadge>
           <div className="space-y-1.5">
-            <h1 className="text-2xl font-display font-semibold">Verifying your email…</h1>
-            <p className="text-sm text-muted-foreground">This only takes a moment.</p>
+            <h1 className="text-3xl font-display font-bold">Verifying your email…</h1>
+            <p className="text-base text-muted-foreground">This only takes a moment.</p>
           </div>
         </div>
       );
@@ -155,15 +155,15 @@ export default function VerifyEmailPage() {
     case 'invalid': {
       const expired = status.kind === 'expired';
       content = (
-        <div className="space-y-6 text-center">
+        <div className="space-y-6">
           <IconBadge tone="amber">
-            {expired ? <Clock className="w-6 h-6" /> : <MailX className="w-6 h-6" />}
+            {expired ? <Clock className="size-8" /> : <MailX className="size-8" />}
           </IconBadge>
           <div className="space-y-1.5" role="alert">
-            <h1 className="text-2xl font-display font-semibold">
+            <h1 className="text-3xl font-display font-bold">
               {expired ? 'Link expired' : 'Link invalid or already used'}
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-muted-foreground">
               {expired
                 ? 'Verification links are valid for 1 hour. Enter your email and we’ll send you a new one.'
                 : 'This link can’t be used, possibly because a newer link was sent. Enter your email to get a fresh one.'}
@@ -178,13 +178,13 @@ export default function VerifyEmailPage() {
 
     case 'already_verified':
       content = (
-        <div className="space-y-6 text-center">
+        <div className="space-y-6">
           <IconBadge tone="teal">
-            <CheckCircle2 className="w-6 h-6" />
+            <CheckCircle2 className="size-8" />
           </IconBadge>
           <div className="space-y-1.5" role="status">
-            <h1 className="text-2xl font-display font-semibold">Already verified</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="text-3xl font-display font-bold">Already verified</h1>
+            <p className="text-base text-muted-foreground">
               Your email address is already verified. Sign in to continue.
             </p>
           </div>
@@ -197,15 +197,15 @@ export default function VerifyEmailPage() {
 
     case 'error':
       content = (
-        <div className="space-y-6 text-center">
+        <div className="space-y-6">
           <IconBadge tone="rose">
-            <AlertTriangle className="w-6 h-6" />
+            <AlertTriangle className="size-8" />
           </IconBadge>
           <div className="space-y-1.5" role="alert">
-            <h1 className="text-2xl font-display font-semibold">We couldn&apos;t verify your email</h1>
-            <p className="text-sm text-muted-foreground">{status.message}</p>
+            <h1 className="text-3xl font-display font-bold">We couldn&apos;t verify your email</h1>
+            <p className="text-base text-muted-foreground">{status.message}</p>
             {status.requestId && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Reference: <code className="font-mono">{status.requestId}</code>
               </p>
             )}

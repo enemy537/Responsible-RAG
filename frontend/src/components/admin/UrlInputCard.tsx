@@ -1,32 +1,27 @@
 'use client';
 
 import { useState } from 'react';
-import { Globe, Youtube, Loader2, ExternalLink, AlertCircle } from 'lucide-react';
+import { Globe, Loader2, ExternalLink, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
-import type { SourceType } from '@/types/source';
 import type { ExtractedMetadata } from '@/lib/utils/metadataExtractor';
-import { isValidYouTubeUrl, getYouTubeVideoId, getYouTubeThumbnail, extractMetadataFromUrl } from '@/lib/utils/metadataExtractor';
+import { extractMetadataFromUrl } from '@/lib/utils/metadataExtractor';
 
 interface UrlInputCardProps {
-  sourceType: SourceType;
   onMetadataFetched: (url: string, metadata: ExtractedMetadata) => void;
 }
 
-export function UrlInputCard({ sourceType, onMetadataFetched }: UrlInputCardProps) {
+export function UrlInputCard({ onMetadataFetched }: UrlInputCardProps) {
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [metadata, setMetadata] = useState<ExtractedMetadata | null>(null);
   const [fetchFailed, setFetchFailed] = useState(false);
 
-  const isYouTube = sourceType === 'youtube';
-  const placeholder = isYouTube
-    ? 'https://www.youtube.com/watch?v=... or https://youtu.be/...'
-    : 'https://example.com/article';
+  const placeholder = 'https://example.com/article';
 
   const validateUrl = (value: string): string | null => {
     if (!value.trim()) return 'URL is required';
@@ -34,9 +29,6 @@ export function UrlInputCard({ sourceType, onMetadataFetched }: UrlInputCardProp
       new URL(value);
     } catch {
       return 'Please enter a valid URL';
-    }
-    if (isYouTube && !isValidYouTubeUrl(value)) {
-      return 'Please enter a valid YouTube URL (youtube.com/watch or youtu.be)';
     }
     return null;
   };
@@ -64,19 +56,14 @@ export function UrlInputCard({ sourceType, onMetadataFetched }: UrlInputCardProp
     }
   };
 
-  const videoId = isYouTube ? getYouTubeVideoId(url) : null;
-  const thumbnailUrl = videoId ? getYouTubeThumbnail(videoId) : null;
-
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-xl font-semibold font-display">
-          {isYouTube ? 'Add a YouTube video' : 'Add a webpage'}
+          Add a webpage
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
-          {isYouTube
-            ? 'Paste a YouTube URL to fetch video metadata and transcript.'
-            : 'Paste a webpage URL to scrape content and metadata.'}
+          Paste a webpage URL to scrape content and metadata.
         </p>
       </div>
 
@@ -86,11 +73,7 @@ export function UrlInputCard({ sourceType, onMetadataFetched }: UrlInputCardProp
           <div className="flex gap-2">
             <div className="relative flex-1">
               <div className="absolute left-3 top-1/2 -translate-y-1/2">
-                {isYouTube ? (
-                  <Youtube className="w-4 h-4 text-rose-500" />
-                ) : (
-                  <Globe className="w-4 h-4 text-green-500" />
-                )}
+                <Globe className="w-4 h-4 text-green-500" />
               </div>
               <Input
                 id="url-input"
@@ -124,21 +107,6 @@ export function UrlInputCard({ sourceType, onMetadataFetched }: UrlInputCardProp
             </p>
           )}
         </div>
-
-        {/* YouTube thumbnail preview (before fetch) */}
-        {isYouTube && thumbnailUrl && !metadata && (
-          <Card className="overflow-hidden">
-            <CardContent className="p-0">
-              <div className="relative aspect-video bg-muted">
-                <img
-                  src={thumbnailUrl}
-                  alt="YouTube video thumbnail"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </CardContent>
-          </Card>
-        )}
 
         {/* Fetched metadata preview */}
         <AnimatePresence>

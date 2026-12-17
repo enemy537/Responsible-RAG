@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { chatEndpoints } from '@/lib/api/endpoints/chat';
 
@@ -41,6 +41,7 @@ interface Props {
   disabled?: boolean;
 }
 
+/** A plain list of question links: each one asks that question. */
 export function StarterQuestions({ onPick, disabled }: Props) {
   const [starters, setStarters] = useState<string[] | null>(cached);
 
@@ -57,36 +58,29 @@ export function StarterQuestions({ onPick, disabled }: Props) {
 
   if (!starters) {
     return (
-      <div
-        className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full"
-        aria-busy="true"
-        aria-label="Loading suggested questions"
-      >
+      <div className="space-y-3 w-full" aria-busy="true" aria-label="Loading suggested questions">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-16 rounded-xl" />
+          <Skeleton key={i} className="h-6 w-full max-w-md rounded-md" />
         ))}
       </div>
     );
   }
 
   return (
-    <div
-      className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full text-left"
-      role="group"
-      aria-label="Suggested questions"
-    >
+    <ul className="w-full text-left divide-y divide-border border-y border-border" aria-label="Suggested questions">
       {starters.map((q) => (
-        <button
-          key={q}
-          type="button"
-          disabled={disabled}
-          onClick={() => onPick(q)}
-          className="flex items-start gap-2 rounded-xl border border-border bg-card p-3 text-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
-        >
-          <Sparkles className="w-4 h-4 mt-0.5 flex-shrink-0 text-primary" />
-          <span>{q}</span>
-        </button>
+        <li key={q}>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => onPick(q)}
+            className="group flex w-full items-start gap-2 py-3 text-left text-lg leading-snug text-primary underline decoration-1 underline-offset-4 hover:decoration-2 disabled:opacity-50 disabled:pointer-events-none"
+          >
+            <ChevronRight className="w-5 h-5 mt-0.5 shrink-0 no-underline" aria-hidden />
+            <span>{q}</span>
+          </button>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

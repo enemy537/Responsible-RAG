@@ -38,50 +38,8 @@ FROM nginx:alpine AS runner
 # Copy built static assets
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Remove default nginx config and add a minimal one for SPA routing
-RUN rm -rf /etc/nginx/conf.d/default.conf
-COPY <<'EOF' /etc/nginx/conf.d/default.conf
-server {
-    listen       80;
-    server_name  localhost;
-
-    client_max_body_size 500M;
-
-    root   /usr/share/nginx/html;
-    index  index.html;
-
-    # ── API proxy: forward /api/v1/* to the backend ──────────────────────
-    # When running behind Caddy this rule is redundant (Caddy handles it),
-    # but it allows the frontend container to work standalone.
-    location /api/v1/ {
-        client_max_body_size 500M;
-        proxy_pass http://backend:8000/api/v1/;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_read_timeout 120s;
-    }
-
-    # SPA fallback — serve index.html for all non-file routes
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-
-    # Cache static assets aggressively
-    location ~* \.(?:ico|css|js|svg|woff2?)$ {
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-    }
-
-    # Security headers
-    add_header X-Frame-Options "SAMEORIGIN" always;
-    add_header X-Content-Type-Options "nosniff" always;
-}
-EOF
+# SPA routing and the /api/v1 proxy to the backend (plain COPY: works without BuildKit).
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 

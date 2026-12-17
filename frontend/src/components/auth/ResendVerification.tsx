@@ -160,13 +160,13 @@ export function ResendVerificationForm({
           aria-describedby={error ? `${inputId}-error` : undefined}
         />
         {error && (
-          <p id={`${inputId}-error`} className="text-sm text-destructive">
+          <p id={`${inputId}-error`} className="text-base text-destructive">
             {error}
           </p>
         )}
       </div>
       <Button type="submit" className="w-full" size="lg" disabled={!canResend}>
-        {pending && <Loader2 className="size-4 animate-spin" />}
+        {pending && <Loader2 className="size-5 animate-spin" />}
         <span aria-live="polite">{resendLabel(pending, remaining, submitLabel)}</span>
       </Button>
     </form>

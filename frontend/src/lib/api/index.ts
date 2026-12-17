@@ -11,22 +11,29 @@ import { authEndpoints } from './endpoints/auth';
 import { chatEndpoints, conversationEndpoints, healthEndpoints } from './endpoints/chat';
 import { profileEndpoints } from './endpoints/profile';
 import { dashboardEndpoints, sourceEndpoints } from './endpoints/sources';
+import { adminFeedbackEndpoints, turnEndpoints } from './endpoints/turns';
+import { uploadEndpoints } from './endpoints/uploads';
 import { userEndpoints } from './endpoints/users';
 
 export {
   ApiError,
   BASE_URL,
   apiRequest,
-  apiUpload,
   readAuthToken,
 } from './client';
 
 export * from './types/alert';
 export * from './types/auth';
+export * from './types/page';
 export * from './types/chat';
 export * from './types/profile';
 export * from './types/source';
+export * from './types/turn';
 export * from './types/user';
+export { uploadSourceFile, PART_CONCURRENCY } from './upload/multipart';
+export type { UploadProgress } from './upload/multipart';
+export { isAbortError } from './upload/hash';
+export type { SourceMetadataPayload } from './endpoints/uploads';
 
 export const api = {
   /** Health check. */
@@ -47,6 +54,9 @@ export const api = {
   /** Knowledge-base sources. */
   sources: sourceEndpoints,
 
+  /** Admin multipart upload and URL ingestion. */
+  uploads: uploadEndpoints,
+
   /** Admin dashboard. */
   dashboard: dashboardEndpoints,
 
@@ -55,4 +65,10 @@ export const api = {
 
   /** Admin user management. */
   users: userEndpoints,
+
+  /** Admin turn review (traceability). */
+  turns: turnEndpoints,
+
+  /** Admin feedback list. */
+  adminFeedback: adminFeedbackEndpoints,
 };

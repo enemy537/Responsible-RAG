@@ -1,0 +1,246 @@
+# =============================================================================
+# local/docker-compose.yml — local stack
+# =============================================================================
+# Up:    make local-up    (models.sh, then compose up)
+# Down:  make local-down
+# Logs:  docker compose -f local/docker-compose.yml logs -f <service>
+#
+# Frontend http://localhost:3000, backend http://localhost:8000, Mailpit
+# http://localhost:8025.
+#
+# Models. macOS runs Ollama, llama-server and whisper-server natively (Metal);
+# the backend reaches them at host.docker.internal. On NVIDIA or CPU hosts,
+# models.sh writes local/.models.env, which selects the `nvidia` or `cpu`
+# profile and points the *_URL variables at the containers below.
+# =============================================================================
+
+x-model-host: &model-host
+  restart: unless-stopped
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+x-gpu: &gpu
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Qdrant: the existing knowledge base. Mounted as-is; never modified by setup.
+  # ---------------------------------------------------------------------------
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: qdrant-server
+    ports:
+      - "6333:6333"   # REST
+      - "6334:6334"   # gRPC
+    volumes:
+      - ../../storage/qdrant:/qdrant/storage
+    environment:
+      - QDRANT__SERVICE__GRPC_PORT=6334
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # DynamoDB Local: persistent, file-backed (shared DB, region-independent).
+  # ---------------------------------------------------------------------------
+  dynamodb-local:
+    image: amazon/dynamodb-local:latest
+    container_name: rag-dynamodb
+    user: root
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/data"]
+    ports:
+      - "8001:8000"
+    volumes:
+      - ../../storage/dynamodb:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:8000/shell/ || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Creates the tables on every start (idempotent) and exits.
+  # The module is owned by D1 (data/schema.py + bootstrap).
+  tables:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    image: rag-backend:latest
+    container_name: rag-tables
+    command: ["python", "-m", "responsible_rag.data.schema"]
+    environment: &backend-env
+      APP_ENV: local
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      DYNAMODB__ENDPOINT_URL: http://dynamodb-local:8000
+      # DynamoDB Local accepts any credentials.
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      AWS_DEFAULT_REGION: us-east-2
+      VECTORS__QDRANT_HOST: qdrant
+      VECTORS__QDRANT_PORT: "6333"
+      LLM__BASE_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}/v1
+      LLM__ANSWER_MODEL: ${LLM_MODEL:-qwen3:8b}
+      LLM__ROUTER_MODEL: ${LLM_MODEL:-qwen3:8b}
+      LLM__MEMORY_MODEL: ${LLM_MODEL:-qwen3:8b}
+      EMBEDDINGS__BASE_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      RERANK__BASE_URL: ${RERANK_URL:-http://host.docker.internal:8081}
+      TRANSCRIBE__BASE_URL: ${WHISPER_URL:-http://host.docker.internal:8082}
+      MAIL__SMTP_HOST: mailpit
+      MAIL__SMTP_PORT: "1025"
+      BLOB__LOCAL_DIR: /storage/uploads
+    env_file:
+      - path: ../.env
+        required: false
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      dynamodb-local:
+        condition: service_healthy
+    restart: "no"
+
+  # ---------------------------------------------------------------------------
+  # Mailpit: dev mail catcher (SMTP :1025, inbox http://localhost:8025)
+  # ---------------------------------------------------------------------------
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: rag-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  # ---------------------------------------------------------------------------
+  # Backend (FastAPI, same image as the Lambda)
+  # ---------------------------------------------------------------------------
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    image: rag-backend:latest
+    container_name: rag-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: ../.env
+        required: false
+    environment: *backend-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Only the blob adapter's scratch area; raw source files are deleted
+      # after ingestion and only a reference is kept.
+      - ../../storage/uploads:/storage/uploads
+    restart: unless-stopped
+    depends_on:
+      tables:
+        condition: service_completed_successfully
+      qdrant:
+        condition: service_started
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # Frontend (Vite build served by nginx, /api proxied to the backend)
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+        VITE_API_URL: /api/v1
+    image: rag-frontend:latest
+    container_name: rag-frontend
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+
+  # ===========================================================================
+  # Model hosts for Linux. Not used on macOS (native Metal, see models.sh).
+  # Models live in ${MODELS_DIR} (models.sh downloads the GGUF and whisper files).
+  # ===========================================================================
+
+  # ---- profile nvidia: CUDA ------------------------------------------------
+  ollama:
+    <<: [*model-host, *gpu]
+    profiles: [nvidia]
+    image: ollama/ollama:latest
+    container_name: rag-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+
+  llamacpp:
+    <<: [*model-host, *gpu]
+    profiles: [nvidia]
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    container_name: rag-llamacpp
+    command: [--model, /models/bge-reranker-v2-m3-Q8_0.gguf, --rerank, --host, 0.0.0.0, --port, "8081", -ngl, "99", -b, "2048", -ub, "2048"]
+    ports:
+      - "8081:8081"
+    volumes:
+      - ${MODELS_DIR:-${HOME}/.cache/responsible-rag/models}:/models:ro
+
+  whisper:
+    <<: [*model-host, *gpu]
+    profiles: [nvidia]
+    image: ghcr.io/ggml-org/whisper.cpp:main-cuda
+    container_name: rag-whisper
+    entrypoint: ["whisper-server"]
+    command: [--model, /models/ggml-large-v3-turbo.bin, --host, 0.0.0.0, --port, "8082", --convert]
+    ports:
+      - "8082:8082"
+    volumes:
+      - ${MODELS_DIR:-${HOME}/.cache/responsible-rag/models}:/models:ro
+
+  # ---- profile cpu: fallback -----------------------------------------------
+  ollama-cpu:
+    <<: *model-host
+    profiles: [cpu]
+    image: ollama/ollama:latest
+    container_name: rag-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+
+  llamacpp-cpu:
+    <<: *model-host
+    profiles: [cpu]
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: rag-llamacpp
+    command: [--model, /models/bge-reranker-v2-m3-Q8_0.gguf, --rerank, --host, 0.0.0.0, --port, "8081", -b, "2048", -ub, "2048"]
+    ports:
+      - "8081:8081"
+    volumes:
+      - ${MODELS_DIR:-${HOME}/.cache/responsible-rag/models}:/models:ro
+
+  whisper-cpu:
+    <<: *model-host
+    profiles: [cpu]
+    image: ghcr.io/ggml-org/whisper.cpp:main
+    container_name: rag-whisper
+    entrypoint: ["whisper-server"]
+    command: [--model, /models/ggml-large-v3-turbo.bin, --host, 0.0.0.0, --port, "8082", --convert]
+    ports:
+      - "8082:8082"
+    volumes:
+      - ${MODELS_DIR:-${HOME}/.cache/responsible-rag/models}:/models:ro
+
+volumes:
+  ollama:

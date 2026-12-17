@@ -74,10 +74,10 @@ export function ProfileForm({ onSave, onCancel }: ProfileFormProps) {
 
   return (
     <>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-10 text-lg">
         {/* ── Basic Info ──────────────────────────── */}
-        <section className="space-y-5">
-          <h3 className="font-display text-lg font-semibold text-foreground">Basic Info</h3>
+        <section className="space-y-6">
+          <h3 className="font-display text-xl font-bold text-foreground">Basic Info</h3>
           <BasicInfoFields control={control} errors={errors} />
         </section>
 
@@ -85,7 +85,7 @@ export function ProfileForm({ onSave, onCancel }: ProfileFormProps) {
 
         {/* ── Identity ────────────────────────────── */}
         <section className="space-y-6">
-          <h3 className="font-display text-lg font-semibold text-foreground">Identity</h3>
+          <h3 className="font-display text-xl font-bold text-foreground">Identity</h3>
           <IdentityFields
             control={control}
             watch={watch}
@@ -102,7 +102,7 @@ export function ProfileForm({ onSave, onCancel }: ProfileFormProps) {
 
         {/* ── Accessibility ───────────────────────── */}
         <section className="space-y-6">
-          <h3 className="font-display text-lg font-semibold text-foreground">Accessibility</h3>
+          <h3 className="font-display text-xl font-bold text-foreground">Accessibility</h3>
           <AccessibilityFields control={control} watch={watch} handleDisabilityCheckbox={handleDisabilityCheckbox} />
         </section>
 
@@ -111,11 +111,11 @@ export function ProfileForm({ onSave, onCancel }: ProfileFormProps) {
         {/* ── Action Buttons ───────────────────────── */}
         <div className="flex items-center justify-end gap-3 pt-2">
           <Button type="button" variant="outline" onClick={handleCancel} className="gap-1.5">
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden />
             Cancel
           </Button>
-          <Button type="submit" className="gap-1.5">
-            <Save className="w-4 h-4" />
+          <Button type="submit" className="gap-1.5 bg-ochre text-ink hover:bg-[#E4B037]">
+            <Save className="w-4 h-4" aria-hidden />
             Save changes
           </Button>
         </div>

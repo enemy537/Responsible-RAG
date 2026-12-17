@@ -1,34 +1,32 @@
 'use client';
 
 import { useState, useRef, useCallback, useEffect, type KeyboardEvent } from 'react';
-import { ArrowUp, Paperclip, Mic } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useConsentStore } from '@/stores/consentStore';
-import { getChatPrivacyNotice } from '@/lib/utils/privacyHelpers';
 import { Link } from 'react-router-dom';
 
 interface ChatInputProps {
   onSend: (content: string) => void;
   disabled?: boolean;
+  /** 'dock' sits at the foot of the reading column; 'centred' sits in the empty state. */
+  variant?: 'dock' | 'centred';
 }
 
 const MAX_CHARS = 4000;
 const SHOW_COUNT_THRESHOLD = 500;
 
-export function ChatInput({ onSend, disabled = false }: ChatInputProps) {
+export function ChatInput({ onSend, disabled = false, variant = 'dock' }: ChatInputProps) {
   const [value, setValue] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { profileMode } = useConsentStore();
-  const privacy = getChatPrivacyNotice(profileMode);
 
   // Auto-resize textarea
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 24;
+    const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 28;
     const maxHeight = lineHeight * 5;
     el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`;
   }, [value]);
@@ -55,28 +53,12 @@ export function ChatInput({ onSend, disabled = false }: ChatInputProps) {
     [handleSend]
   );
 
-  return (
-    <div className="border-t bg-card px-4 py-3">
-      <div className="max-w-3xl mx-auto">
-        {/* Input area */}
-        <div className="relative flex items-end gap-2 rounded-xl border bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-1 transition-shadow">
-          {/* File attachment (disabled) */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 flex-shrink-0 text-muted-foreground opacity-50 cursor-not-allowed"
-                disabled
-                aria-label="Attach file (coming soon)"
-              >
-                <Paperclip className="w-4 h-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Coming soon</TooltipContent>
-          </Tooltip>
+  const dock = variant === 'dock';
 
-          {/* Textarea */}
+  return (
+    <div className={cn(dock ? 'border-t border-border bg-background px-4 sm:px-8 lg:px-12 pt-4 pb-5' : 'w-full')}>
+      <div className={cn(dock && 'max-w-[760px] mx-auto')}>
+        <div className="flex items-end gap-3">
           <textarea
             ref={textareaRef}
             value={value}
@@ -84,75 +66,48 @@ export function ChatInput({ onSend, disabled = false }: ChatInputProps) {
               if (e.target.value.length <= MAX_CHARS) setValue(e.target.value);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Ask a question..."
+            placeholder="Ask a question…"
             disabled={disabled}
             rows={1}
             className={cn(
-              'flex-1 resize-none bg-transparent text-sm leading-6 placeholder:text-muted-foreground focus:outline-none',
-              'max-h-[120px] overflow-y-auto custom-scrollbar'
+              'flex-1 min-w-0 resize-none rounded-lg border-2 border-primary bg-panel px-4 py-3 text-lg leading-7',
+              'placeholder:text-muted-foreground disabled:opacity-60',
+              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+              'max-h-[168px] overflow-y-auto custom-scrollbar',
             )}
-            aria-label="Chat message input"
+            aria-label="Your question"
           />
-
-          {/* Voice input (disabled) */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 flex-shrink-0 text-muted-foreground opacity-50 cursor-not-allowed"
-                disabled
-                aria-label="Voice input (coming soon)"
-              >
-                <Mic className="w-4 h-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Coming soon</TooltipContent>
-          </Tooltip>
-
-          {/* Send button */}
-          <Button
-            size="icon"
-            className={cn(
-              'h-8 w-8 flex-shrink-0 rounded-lg transition-all',
-              canSend
-                ? 'bg-primary hover:bg-primary/90 text-primary-foreground'
-                : 'bg-muted text-muted-foreground cursor-not-allowed'
-            )}
+          <button
+            type="button"
             onClick={handleSend}
             disabled={!canSend}
-            aria-label="Send message"
+            className="h-14 min-w-24 shrink-0 rounded-lg bg-ochre px-5 text-lg font-bold text-ink transition-colors hover:bg-[#E4B037] disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <ArrowUp className="w-4 h-4" />
-          </Button>
+            Ask
+          </button>
         </div>
 
-        {/* Character count + privacy notice */}
-        <div className="flex items-center justify-between mt-1.5 px-1">
-          <div className="text-xs text-muted-foreground">
+        <div className="flex items-center justify-between gap-3 mt-2 px-1 text-sm text-muted-foreground">
+          <p>
             {profileMode === 'general' ? (
-              <span className="inline-flex items-center gap-1">
-                🔒 General mode — no personal data is stored or used.
+              <span className="inline-flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5" aria-hidden />
+                General mode: no personal data is stored or used.
               </span>
             ) : (
               <span>
-                Responses are personalized to your profile.{' '}
-                <Link
-                  to="/profile"
-                  className="text-primary hover:underline"
-                >
+                Answers are personalized to your profile.{' '}
+                <Link to="/profile" className="text-primary underline">
                   Edit profile
                 </Link>
               </span>
             )}
-          </div>
+          </p>
           {value.length > SHOW_COUNT_THRESHOLD && (
             <span
               className={cn(
-                'text-xs tabular-nums',
-                value.length > MAX_CHARS * 0.9
-                  ? 'text-destructive'
-                  : 'text-muted-foreground'
+                'tabular-nums',
+                value.length > MAX_CHARS * 0.9 ? 'text-rust font-bold' : 'text-muted-foreground'
               )}
             >
               {value.length}/{MAX_CHARS}

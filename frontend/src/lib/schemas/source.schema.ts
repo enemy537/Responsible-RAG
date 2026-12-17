@@ -5,7 +5,8 @@ export const sourceMetadataSchema = z.object({
   authors: z.array(z.string()).min(1, 'At least one author is required'),
   publicationDate: z.string().nullable().optional(),
   publisher: z.string().nullable().optional(),
-  url: z.string().url('Please enter a valid URL'),
+  // Optional for uploaded files, where it is only a reference to the original.
+  url: z.union([z.literal(''), z.string().url('Please enter a valid URL')]),
   doi: z.string().nullable().optional(),
   language: z.string().nullable().optional(),
   description: z.string().nullable().optional(),

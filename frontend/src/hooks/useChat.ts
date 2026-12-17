@@ -26,7 +26,8 @@ export function useChat() {
   /** Create a conversation, add it to the store and make it active. */
   const startConversation = useCallback(async (preview: string): Promise<string | null> => {
     try {
-      const conv = await api.conversations.create({});
+      const title = preview.slice(0, TITLE_PREVIEW_LENGTH) + (preview.length > TITLE_PREVIEW_LENGTH ? '…' : '');
+      const conv = await api.conversations.create({ title });
       const store = useChatStore.getState();
       store.addConversation({
         ...toConversation(conv),
@@ -119,6 +120,7 @@ export function useChat() {
           role: 'assistant',
           content: result.answer,
           citations: result.sources.map(toCitation),
+          unverified: result.unverified ?? false,
           createdAt: new Date().toISOString(),
         });
       } catch (err) {
@@ -149,8 +151,8 @@ export function useChat() {
   /** Load the conversation list into the store. */
   const loadConversations = useCallback(async () => {
     try {
-      const res = await api.conversations.list();
-      chatStore.setConversations(res.conversations.map(toConversationSummary));
+      const items = await api.conversations.listAll();
+      chatStore.setConversations(items.map(toConversationSummary));
     } catch (err) {
       console.error('Failed to load conversations', err);
     }
@@ -160,8 +162,9 @@ export function useChat() {
   const loadMessages = useCallback(
     async (conversationId: string) => {
       try {
-        const conv = await api.conversations.get(conversationId);
-        chatStore.setMessages(conv.messages.map(toMessage));
+        const loaded = (await api.conversations.allMessages(conversationId)).map(toMessage);
+        const others = useChatStore.getState().messages.filter((m) => m.conversationId !== conversationId);
+        chatStore.setMessages([...others, ...loaded]);
       } catch (err) {
         console.error('Failed to load messages', err);
       }

@@ -8,29 +8,20 @@ import {
   Settings,
   LogOut,
   Menu,
-  Shield,
-  ChevronLeft,
-  ChevronRight,
   MessageCircle,
   Database,
+  Plus,
+  Sun,
+  Moon,
+  type LucideIcon,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { ProfileModeBadge } from '@/components/chat/ProfileModeBadge';
 import { useTheme } from '@/lib/themeProvider';
-import { Sun, Moon } from 'lucide-react';
 
-const clientNavItems = [
+const clientNavItems: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/chat', label: 'Chat', icon: MessageSquare },
   { href: '/profile', label: 'Profile', icon: User },
   { href: '/settings', label: 'Settings', icon: Settings },
@@ -39,55 +30,95 @@ const clientNavItems = [
 
 const adminNavItem = { href: '/admin', label: 'Admin', icon: Database };
 
-function SidebarContent({
+const RAIL_SHEET =
+  'p-0 w-[300px] max-w-[88vw] border-0 bg-sidebar [&>button]:p-2 [&>button]:text-sidebar-foreground [&>button]:opacity-100';
+
+function Rail({
   activeRoute,
   onNavigate,
-  collapsed,
 }: {
   activeRoute: string;
   onNavigate?: () => void;
-  collapsed?: boolean;
 }) {
-  const { user, isAdmin } = useAuth();
-
-  const navItems = isAdmin
-    ? [...clientNavItems, adminNavItem]
-    : clientNavItems;
+  const { user, isAdmin, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const navItems = isAdmin ? [...clientNavItems, adminNavItem] : clientNavItems;
 
   return (
-    <div className="flex flex-col h-full">
-      <div className={cn('flex items-center gap-2 p-4 border-b', collapsed && 'justify-center')}>
-        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
-          <Shield className="w-4 h-4 text-primary-foreground" />
-        </div>
-        {!collapsed && (
-          <span className="text-lg font-display font-semibold truncate">Responsible AI</span>
-        )}
+    <div
+      data-surface="rail"
+      className="flex h-full flex-col bg-sidebar text-sidebar-foreground"
+    >
+      <div className="space-y-4 px-5 pb-4 pt-6">
+        <p className="font-display text-2xl font-bold leading-tight">Responsible RAG</p>
+        <Link
+          to="/chat"
+          onClick={onNavigate}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-ochre px-5 text-lg font-bold text-ink transition-colors hover:bg-[#E4B037] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring"
+        >
+          <Plus className="h-5 w-5" aria-hidden />
+          New question
+        </Link>
       </div>
-      <nav className="flex-1 p-2 space-y-1">
-        {navItems.map((item) => {
-          const isActive = activeRoute.startsWith(item.href);
-          return (
-            <Link
-              key={item.href}
-              to={item.href}
-              onClick={onNavigate}
-              className={cn(
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                isActive
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                collapsed && 'justify-center px-2'
-              )}
-            >
-              <item.icon className="w-5 h-5 flex-shrink-0" />
-              {!collapsed && <span>{item.label}</span>}
-            </Link>
-          );
-        })}
+
+      <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+        <ul className="space-y-0.5">
+          {navItems.map((item) => {
+            const isActive = activeRoute.startsWith(item.href);
+            return (
+              <li key={item.href}>
+                <Link
+                  to={item.href}
+                  onClick={onNavigate}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'flex min-h-11 items-center gap-2 rounded-md px-3 py-2 text-base transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring',
+                    isActive
+                      ? 'bg-sidebar-accent font-bold ring-1 ring-sidebar-foreground/40'
+                      : 'hover:bg-sidebar-accent/60'
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'h-2 w-2 shrink-0 rounded-full',
+                      isActive ? 'bg-ochre' : 'bg-transparent'
+                    )}
+                    aria-hidden
+                  />
+                  <item.icon className="h-4 w-4 shrink-0" aria-hidden />
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </nav>
-      <div className={cn('p-3 border-t', collapsed && 'flex justify-center')}>
+
+      <div className="space-y-2 border-t border-sidebar-border px-4 pb-4 pt-3">
         <ProfileModeBadge variant="sidebar" />
+        <p className="truncate px-2 text-base">{user?.displayName || 'Account'}</p>
+        <div className="flex gap-1">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="inline-flex min-h-11 flex-1 items-center gap-2 rounded-md px-2 text-base hover:bg-sidebar-accent"
+          >
+            {theme === 'dark' ? (
+              <Sun className="h-4 w-4" aria-hidden />
+            ) : (
+              <Moon className="h-4 w-4" aria-hidden />
+            )}
+            {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          </button>
+          <button
+            type="button"
+            onClick={logout}
+            className="inline-flex min-h-11 flex-1 items-center gap-2 rounded-md px-2 text-base hover:bg-sidebar-accent"
+          >
+            <LogOut className="h-4 w-4" aria-hidden />
+            Log out
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -95,115 +126,38 @@ function SidebarContent({
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
-  const { user, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
-  const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const initials = user?.displayName
-    ? user.displayName
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2)
-    : 'U';
-
   return (
-    <div className="h-screen flex overflow-hidden">
-      {/* Desktop sidebar */}
-      <aside
-        className={cn(
-          'hidden md:flex flex-col border-r bg-sidebar transition-all duration-300',
-          collapsed ? 'w-16' : 'w-64'
-        )}
-      >
-        <SidebarContent activeRoute={pathname} collapsed={collapsed} />
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className="absolute top-20 -right-3 w-6 h-6 bg-card border rounded-full flex items-center justify-center shadow-sm hover:bg-accent z-10 hidden md:flex"
-          style={{ left: collapsed ? '52px' : '244px' }}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          {collapsed ? <ChevronRight className="w-3 h-3" /> : <ChevronLeft className="w-3 h-3" />}
-        </button>
+    <div className="flex h-dvh overflow-hidden bg-background text-foreground">
+      <aside aria-label="Site" className="hidden w-[280px] shrink-0 lg:block">
+        <Rail activeRoute={pathname} />
       </aside>
 
-      {/* Mobile sidebar */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="p-0 w-64">
-          <SidebarContent
-            activeRoute={pathname}
-            onNavigate={() => setMobileOpen(false)}
-          />
+        <SheetContent side="left" className={RAIL_SHEET}>
+          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <Rail activeRoute={pathname} onNavigate={() => setMobileOpen(false)} />
         </SheetContent>
       </Sheet>
 
-      {/* Main content */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Topbar */}
-        <header className="h-14 border-b bg-card flex items-center justify-between px-4 flex-shrink-0">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open sidebar"
-            >
-              <Menu className="w-5 h-5" />
-            </Button>
-          </div>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center gap-2 px-2">
-                  <Avatar className="w-8 h-8">
-                    <AvatarFallback className="bg-primary/10 text-primary text-sm">
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="hidden sm:inline text-sm font-medium">
-                    {user?.displayName || 'User'}
-                  </span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem asChild>
-                  <Link to="/profile" className="flex items-center gap-2">
-                    <User className="w-4 h-4" /> Profile
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/settings" className="flex items-center gap-2">
-                    <Settings className="w-4 h-4" /> Settings
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/feedback" className="flex items-center gap-2">
-                    <MessageCircle className="w-4 h-4" /> Feedback
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
-                  <LogOut className="w-4 h-4 mr-2" /> Log out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex min-h-14 shrink-0 items-center gap-2 border-b border-border px-3 sm:px-6 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-muted"
+            aria-label="Open navigation"
+          >
+            <Menu className="h-5 w-5" aria-hidden />
+          </button>
+          <span className="font-display text-lg font-bold">Responsible RAG</span>
         </header>
-
-        {/* Page content */}
-        <main className="flex-1 overflow-auto">{children}</main>
+        <main id="main" className="flex-1 overflow-auto">
+          <div className="mx-auto w-full max-w-[720px] px-4 py-8 sm:px-6 sm:py-12">
+            {children}
+          </div>
+        </main>
       </div>
     </div>
   );
