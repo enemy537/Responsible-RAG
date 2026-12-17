@@ -1,5 +1,6 @@
 'use client';
 
+import { UofCLogo } from '@/components/brand/UofCLogo';
 import { useState, useMemo, useCallback } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { Link } from 'react-router-dom';
@@ -288,6 +289,14 @@ function RailAccount({ onNavigate }: { onNavigate?: () => void }) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <Link
+        to="/about"
+        onClick={onNavigate}
+        aria-label="University of Calgary and AI2Lab: about the project"
+        className="block w-fit rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ochre"
+      >
+        <UofCLogo className="-ml-2 -my-3" />
+      </Link>
     </div>
   );
 }

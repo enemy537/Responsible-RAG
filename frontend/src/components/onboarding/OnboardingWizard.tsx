@@ -14,6 +14,7 @@ import { ProfileModeSelector } from './ProfileModeSelector';
 import { ProfileProcessingStep } from './ProfileProcessingStep';
 import { ProfileReviewStep } from './ProfileReviewStep';
 import type { GenerateProfileResponseDTO } from '@/lib/api';
+import { profileToDTO } from '@/lib/profileSync';
 
 type WizardStep = 'welcome' | 'consent' | 'profile' | 'processing' | 'review';
 
@@ -121,19 +122,7 @@ export function OnboardingWizard() {
       // Save profile to backend if full profile was collected
       const profile = useProfileStore.getState().profile;
       if (profile) {
-        await api.profile.upsert({
-          preferred_name: profile.preferredName,
-          age_range: profile.ageRange,
-          gender_identity: profile.genderIdentity,
-          pronouns: profile.pronouns,
-          primary_language: profile.primaryLanguage,
-          disability: profile.disability,
-          immigration_status: profile.immigrationStatus,
-          indigenous_identity: profile.indigenousIdentity,
-          education_level: profile.educationLevel,
-          literacy_comfort_ai: profile.literacyComfortAI,
-          profile_mode: profile.profileMode,
-        });
+        await api.profile.upsert(profileToDTO(profile));
       }
 
       // Save consent to backend

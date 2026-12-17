@@ -38,6 +38,7 @@ Grounded, cited answers. Every claim carries a numbered citation to a source in 
 
 - University of Calgary branding must appear and follow UofC brand rules. The current app does not yet show UofC identity; the official assets and brand guidelines are still to be supplied, so do not imitate or recreate the UofC logo.
 - Existing product name: "Responsible RAG". Existing mark: `frontend/public/logo.svg`.
+- The team is the **AI2Lab** (https://uofc-ai2lab.github.io/) at the **University of Calgary**, funded by the **New Frontiers in Research Fund (NFRF), Exploration** project "Artificial Intelligence for Health Care: A Transdisciplinary Approach Towards Health Equity" (PI Dr. Mariana Bento). Name both AI2Lab and the University of Calgary wherever the team is credited (sign-in rail, `/about`). Do not recreate the AI2Lab logo either; use its name as text.
 
 ## Evidence on Hand
 

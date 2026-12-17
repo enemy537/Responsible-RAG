@@ -20,7 +20,11 @@ export default function PrivacyPage() {
   return (
     <PublicPage title="How your data is handled">
       <p className="text-lg leading-relaxed max-w-[70ch] text-muted-foreground">
-        Responsible RAG is a university research project. This page says, in plain words, what it
+        Responsible RAG is a university{' '}
+        <Link to="/about" className="font-bold underline underline-offset-[3px]">
+          research project
+        </Link>
+        . This page says, in plain words, what it
         keeps about you, who can see it, and how to remove it.
       </p>
 

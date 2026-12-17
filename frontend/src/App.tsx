@@ -14,6 +14,7 @@ const CheckEmailPage = lazy(() => import('@/app/auth/check-email/page'));
 const AuthCallbackPage = lazy(() => import('@/app/auth/callback/page'));
 const ResetPasswordPage = lazy(() => import('@/app/auth/reset-password/page'));
 const PrivacyPage = lazy(() => import('@/app/privacy/page'));
+const AboutPage = lazy(() => import('@/app/about/page'));
 const NotFoundPage = lazy(() => import('@/app/not-found'));
 const ChatPage = lazy(() => import('@/app/chat/page'));
 const ConversationPage = lazy(() => import('@/app/chat/[conversationId]/page'));
@@ -59,6 +60,7 @@ export default function App() {
               <Route path="/auth/callback" element={<AuthCallbackPage />} />
               <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/about" element={<AboutPage />} />
               <Route path="/chat" element={<ChatPage />} />
                 <Route path="/chat/:conversationId" element={<ConversationPage />} />
                 <Route path="/onboarding/welcome" element={<OnboardingWelcome />} />

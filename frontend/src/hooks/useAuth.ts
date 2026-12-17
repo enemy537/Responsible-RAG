@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useChatStore } from '@/stores/chatStore';
+import { clearProfileCache, loadProfileFromServer } from '@/lib/profileSync';
 
 type UserRole = 'user' | 'admin';
 
@@ -99,9 +100,17 @@ export const useAuthStore = create<AuthStore>()(
 
 // Conversations live in memory and are not tied to a user: drop them whenever
 // the signed-in identity changes, so one account never sees another's history.
+// The profile and consent caches follow the same rule, and are then reloaded
+// from the server, which holds the user's record (DynamoDB users table).
 useAuthStore.subscribe((state, previous) => {
-  if (state.user?.id !== previous.user?.id) useChatStore.getState().clearUserData();
+  if (state.user?.id === previous.user?.id) return;
+  useChatStore.getState().clearUserData();
+  clearProfileCache();
+  // Deferred: the persisted token reaches localStorage only after listeners run.
+  if (state.user) setTimeout(() => void loadProfileFromServer(), 0);
 });
+// A page load restores the signed-in user before the listener above exists.
+if (useAuthStore.getState().user) void loadProfileFromServer();
 
 export function useAuth() {
   const store = useAuthStore();
