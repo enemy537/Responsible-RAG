@@ -71,7 +71,7 @@ class RerankSettings(BaseModel):
     model: str = "bge-reranker-v2-m3"
     region: str = "us-west-2"         # Bedrock rerank is not offered in us-east-2
     top_n: int = Field(default=6, ge=1)
-    candidates: int = Field(default=30, ge=1)   # first-stage hits sent to the reranker
+    candidates: int = Field(default=15, ge=1, le=15)   # first-stage hits sent to the reranker (max 15)
     min_score: float = Field(default=0.01, ge=0, le=1)
 
 

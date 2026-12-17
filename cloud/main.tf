@@ -94,7 +94,7 @@ module "ingest" {
   layer_arns          = [module.layers.deps_core_layer_arn, module.layers.deps_ingest_layer_arn]
   uploads_bucket_name = module.data.uploads_bucket
   uploads_bucket_arn  = module.data.uploads_bucket_arn
-  dynamodb_table_arns = [module.data.table_arns["sources"], module.data.table_arns["alerts"]]
+  dynamodb_table_arns = [module.data.table_arns["sources"], module.data.table_arns["alerts"], module.data.table_arns["users"]]
   table_prefix        = "${local.name_prefix}-"
   vectors_bucket_name = module.vectors.bucket_name
   vector_index_arns   = values(module.vectors.index_arns)

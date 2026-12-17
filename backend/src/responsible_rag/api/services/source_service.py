@@ -13,6 +13,7 @@ from typing import Literal
 from uuid import uuid4
 
 from responsible_rag.data.sources import KnowledgeBase, SourceRepository, normalize_kb, vector_index
+from responsible_rag.data.users import refresh_profile_prompts
 
 SourceSortField = Literal["title", "source_type", "publication_date", "status", "chunk_count"]
 SortDirection = Literal["asc", "desc"]
@@ -93,8 +94,12 @@ class SourceService:
         row = self._catalog.get(source_id)
         if row is None:
             return False
-        self.vectors.delete_by_source(vector_index(row.get("kb")), source_id)
-        return self._catalog.delete(source_id)
+        index = vector_index(row.get("kb"))
+        self.vectors.delete_by_source(index, source_id)
+        deleted = self._catalog.delete(source_id)
+        if index == "profiles":
+            refresh_profile_prompts()
+        return deleted
 
     def fail_source(self, source_id: str, error: str) -> None:
         """Mark a source as failed, recording a truncated error message."""

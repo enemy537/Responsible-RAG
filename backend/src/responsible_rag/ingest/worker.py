@@ -26,6 +26,7 @@ from responsible_rag.adapters.ports import Embedder, TranscriptionError, VectorR
 from responsible_rag.adapters.queue import JobPending
 from responsible_rag.adapters.transcribe import handle_for
 from responsible_rag.data.sources import vector_index
+from responsible_rag.data.users import refresh_profile_prompts
 from responsible_rag.ingest.catalog import SourceCatalog
 
 logger = logging.getLogger(__name__)
@@ -211,6 +212,8 @@ class IngestWorker:
         self.catalog.set_status(source_id, "indexed", chunk_count=len(records))
         self._cleanup(row, transcript_handle)
         logger.info("Indexed source %s (%d chunks)", source_id, len(records))
+        if index == "profiles":
+            refresh_profile_prompts()
 
     def _chunk(self, docs):
         if self._chunker is None:

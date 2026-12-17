@@ -20,6 +20,7 @@ from responsible_rag.rag.memory import (
     roll_window,
     update_memory_window,
 )
+from responsible_rag.rag.profile_prompt import build_profile_prompt
 
 TITLE_FROM_QUESTION_LENGTH = 80
 LAST_MESSAGE_PREVIEW_LENGTH = 100
@@ -118,8 +119,15 @@ class ChatService:
             "next_cursor": next_cursor,
         }
 
-    def profile_doc(self, user_id: str) -> dict | None:
-        return self._profiles.get(user_id)
+    def audience_prompt(self, user_id: str, generator) -> str:
+        """The user's audience prompt, generated once per profile and stored on the user."""
+        profile, stored = self._profiles.get_with_prompt(user_id)
+        return build_profile_prompt(
+            profile,
+            generator,
+            stored,
+            save=lambda record: self._profiles.save_prompt(user_id, record),
+        )
 
     # ── Turn lifecycle ────────────────────────────────────────────────────────
 

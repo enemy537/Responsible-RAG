@@ -3,7 +3,7 @@
 
 
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -22,7 +22,7 @@ def _make_app():
 
 def _fake_service():
     service = MagicMock()
-    service.profile_doc.return_value = None
+    service.audience_prompt.return_value = "profile"
     service.begin_turn.return_value = SimpleNamespace(
         user_id="user-123", conversation_id="conv-1", memory={}, memory_context="", prior_message_count=0
     )
@@ -100,8 +100,7 @@ class TestChatIntent:
     @pytest.mark.parametrize("intent", ["meta", "smalltalk", "question"])
     def test_response_includes_intent(self, authed, intent):
         authed.chain.invoke.return_value = RAGResult(answer="hello there", sources=[], intent=intent)
-        with patch("responsible_rag.api.routes.chat.build_profile_prompt", return_value="profile"):
-            resp = authed.client.post("/api/v1/chat", json={"question": "hi"})
+        resp = authed.client.post("/api/v1/chat", json={"question": "hi"})
         assert resp.status_code == 200
         body = resp.json()
         assert body["intent"] == intent
@@ -112,8 +111,7 @@ class TestChatIntent:
 
     def test_intent_defaults_to_question(self, authed):
         authed.chain.invoke.return_value = RAGResult(answer="a", sources=[])
-        with patch("responsible_rag.api.routes.chat.build_profile_prompt", return_value="profile"):
-            resp = authed.client.post("/api/v1/chat", json={"question": "what is AI?"})
+        resp = authed.client.post("/api/v1/chat", json={"question": "what is AI?"})
         assert resp.json()["intent"] == "question"
 
     def test_grounded_answer_keeps_citations(self, authed):
@@ -124,8 +122,7 @@ class TestChatIntent:
         authed.chain.invoke.return_value = RAGResult(
             answer="a [1]", sources=[source], intent="question", cited=frozenset({1})
         )
-        with patch("responsible_rag.api.routes.chat.build_profile_prompt", return_value="profile"):
-            body = authed.client.post("/api/v1/chat", json={"question": "what is AI?"}).json()
+        body = authed.client.post("/api/v1/chat", json={"question": "what is AI?"}).json()
         assert body["intent"] == "question"
         assert body["sources"][0]["source_title"] == "Paper A"
         assert body["sources"][0]["number"] == 1

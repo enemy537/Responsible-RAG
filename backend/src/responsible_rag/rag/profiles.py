@@ -118,6 +118,120 @@ _STANDARD_RULES: dict[str, str] = {
     ),
 }
 
+# ── Concrete rules per profile value (override the standard rule) ───────────
+# Keys are the values produced by ``rag.profile_prompt.map_profile_to_generation``.
+_VALUE_RULES: dict[str, dict[str, str]] = {
+    "age_group_rules": {
+        "Youth (under 18)": (
+            "Use plain, friendly words and short sentences. Give examples from school, "
+            "games, social media or phones, and say why the topic matters to a young person."
+        ),
+        "Young adult (18–30 years)": (
+            "Be conversational and concrete. Use examples from apps, online services, "
+            "study and early work life."
+        ),
+        "Senior (65+ years)": (
+            "Be respectful and never patronising. Use everyday words and short sentences, "
+            "avoid slang and acronyms, and explain any technical term in plain language. "
+            "Relate points to everyday situations such as banking, health care or phone calls."
+        ),
+    },
+    "education_rules": {
+        "No formal education": (
+            "Write at about a grade 6 reading level: everyday words, sentences under 15 "
+            "words, one idea per sentence. Explain every technical term in plain words the "
+            "first time (for example, \"algorithm: a set of steps a computer follows\"). "
+            "Replace jargon with common words whenever possible."
+        ),
+        "High school diploma": (
+            "Write at about a grade 8 reading level: common words, short sentences, and a "
+            "brief plain definition for each technical term."
+        ),
+        "Bachelor's degree": (
+            "Use field terms with a brief definition on first use, and include some nuance "
+            "about limits of the evidence."
+        ),
+        "Master's degree": (
+            "Use precise technical vocabulary without basic definitions, and note "
+            "methodological limits and trade-offs."
+        ),
+        "Doctoral degree": (
+            "Write for an expert: precise terminology without basic definitions, attention "
+            "to the strength of the evidence, its limitations, and open debates."
+        ),
+    },
+    "citizen_rules": {
+        "Temporary resident / Visa holder": (
+            "Do not assume familiarity with Canadian institutions or laws: name them and "
+            "explain each in a few words."
+        ),
+        "Refugee / Protected person": (
+            "Do not assume familiarity with Canadian institutions or laws: name them and "
+            "explain each in a few words. Be sensitive to experiences of surveillance and "
+            "displacement, and mention rights that apply regardless of status."
+        ),
+        "Undocumented / No legal status": (
+            "Do not assume familiarity with Canadian institutions. Never suggest steps that "
+            "would require disclosing immigration status, and mention rights and services "
+            "that apply regardless of status."
+        ),
+    },
+    "indigenous_rules": {
+        value: (
+            f"The reader is {value}. Where relevant, centre {value} perspectives rather than "
+            "a pan-Indigenous view, avoid deficit framing, and mention Indigenous data "
+            "sovereignty (for example, OCAP® principles) when data about communities is discussed."
+        )
+        for value in ("First Nations", "Métis", "Inuit")
+    },
+}
+
+# Disability rules, matched against the comma-separated disability list.
+_DISABILITY_RULES: dict[str, str] = {
+    "Visual": (
+        "Format for screen readers: short paragraphs and simple lists, abbreviations "
+        "spelled out, and never rely on visual cues such as \"see the chart\"."
+    ),
+    "Hearing": (
+        "When pointing to audio or video resources, say whether captions or transcripts exist."
+    ),
+    "Cognitive": (
+        "One idea per sentence, short sentences, no double negatives, and repeat the key "
+        "point at the end."
+    ),
+    "Mobility": (
+        "When suggesting actions, include online or phone options rather than in-person only."
+    ),
+    "Mental Health": (
+        "Use a calm, non-alarming tone, avoid catastrophising, and mention support options "
+        "when the topic may cause distress."
+    ),
+}
+
+
+def _language_rule(language: str) -> str | None:
+    """English stays the answer language; the reader's language only glosses key terms."""
+    if not language or language.strip().lower() in {"english", "en"}:
+        return None
+    return (
+        f"Answer in English, or in the language the user writes in. The reader's first "
+        f"language is {language}: keep sentences short, avoid idioms, and where it helps "
+        f"understanding, add the {language} word for a key term in parentheses, for "
+        f"example \"privacy ({language} word)\". Never write whole sentences in "
+        f"{language} unless the user writes in it."
+    )
+
+
+def _value_rule(rule_key: str, value: str) -> str | None:
+    """The concrete rule for *value*, or ``None`` to keep the standard rule."""
+    if rule_key == "language_rules":
+        return _language_rule(value)
+    if rule_key == "disability_rules":
+        parts = [_DISABILITY_RULES[d.strip()] for d in value.split(",") if d.strip() in _DISABILITY_RULES]
+        return " ".join(parts) or None
+    return _VALUE_RULES.get(rule_key, {}).get(value)
+
+
 # ── RAG queries to retrieve relevant evidence for each demographic field ─────
 _FIELD_QUERIES: dict[str, str] = {
     "sex_at_birth": "sex at birth biological differences health communication",
@@ -176,16 +290,18 @@ def build_profile_prompt(
     """
     profile = normalise_profile(user_profile)
     rules = dict(_STANDARD_RULES)
-    if evidence_search is not None:
-        for field_key, rule_key in _FIELD_TO_RULE.items():
-            if profile[field_key] == STANDARD_PROFILE[field_key]:
-                continue
-            evidence = evidence_search(field_key, _FIELD_QUERIES.get(field_key, field_key))
-            if evidence:
-                rules[rule_key] = (
-                    f"{_STANDARD_RULES[rule_key]}\n\n"
-                    f"Research-backed guidance for '{profile[field_key]}':\n{evidence}"
-                )
+    for field_key, rule_key in _FIELD_TO_RULE.items():
+        if profile[field_key] == STANDARD_PROFILE[field_key]:
+            continue
+        rules[rule_key] = _value_rule(rule_key, profile[field_key]) or _STANDARD_RULES[rule_key]
+        if evidence_search is None:
+            continue
+        evidence = evidence_search(field_key, _FIELD_QUERIES.get(field_key, field_key))
+        if evidence:
+            rules[rule_key] += (
+                f"\n\nBackground research on '{profile[field_key]}' (context only; "
+                f"the rule above takes precedence):\n{evidence}"
+            )
     template = DYNAMIC_PROFILE_TEMPLATE
     if user_query or retrieved_documents:
         template += _CONTEXT_TAIL
@@ -208,6 +324,12 @@ class ProfileAugmenter:
         self._store = store
         self._k = k
         self._last_source_titles: set[str] = set()
+        self._last_search_failed = False
+
+    @property
+    def last_search_failed(self) -> bool:
+        """Whether any evidence search in the most recent :meth:`build_prompt` failed."""
+        return self._last_search_failed
 
     @property
     def last_source_titles(self) -> list[str]:
@@ -220,6 +342,7 @@ class ProfileAugmenter:
             hits = self._store.search("profiles", self._embedder.embed_query(query), self._k)
         except Exception as exc:
             logger.warning("Evidence retrieval for field %r failed: %s", field, exc)
+            self._last_search_failed = True
             return ""
         seen: set[str] = set()
         excerpts: list[str] = []
@@ -241,6 +364,7 @@ class ProfileAugmenter:
         retrieved_documents: str = "",
     ) -> str:
         self._last_source_titles.clear()
+        self._last_search_failed = False
         return build_profile_prompt(
             user_profile,
             evidence_search=self.search_evidence,

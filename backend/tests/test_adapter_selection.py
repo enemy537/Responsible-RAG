@@ -32,7 +32,7 @@ def test_local_is_the_default_profile():
     assert (cfg.blob.provider, cfg.queue.provider) == ("local", "local")
     assert (cfg.transcribe.provider, cfg.mail.provider) == ("whispercpp", "smtp")
     assert cfg.embeddings.dimension == 1024
-    assert (cfg.rerank.top_n, cfg.rerank.candidates) == (6, 30)
+    assert (cfg.rerank.top_n, cfg.rerank.candidates) == (6, 15)
 
 
 def test_aws_profile_switches_every_adapter():
@@ -102,3 +102,14 @@ def test_missing_adapter_gives_clear_error(monkeypatch):
     monkeypatch.setitem(factory.REGISTRY["mail"], "smtp", "no_such_module:Nope")
     with pytest.raises(RuntimeError, match="not available"):
         factory.get_mailer()
+
+
+def test_rerank_candidates_are_capped_at_15():
+    import pytest
+    from pydantic import ValidationError
+
+    from responsible_rag.config import RerankSettings
+
+    assert RerankSettings(candidates=15).candidates == 15
+    with pytest.raises(ValidationError):
+        RerankSettings(candidates=16)

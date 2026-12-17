@@ -21,7 +21,6 @@ from responsible_rag.api.schemas.chat import (
 )
 from responsible_rag.api.security import get_current_user
 from responsible_rag.api.services.chat_service import ChatService
-from responsible_rag.rag.profile_prompt import build_profile_prompt
 from responsible_rag.rag.router import KnowledgeSummaryProvider
 
 router = APIRouter()
@@ -111,7 +110,7 @@ async def chat(
 ):
     """Answer a question through the RAG chain and persist the exchange."""
     user_id = current_user["sub"]
-    group_prompt = build_profile_prompt(service.profile_doc(user_id), generator, body.question)
+    group_prompt = service.audience_prompt(user_id, generator)
 
     turn = service.begin_turn(
         user_id,

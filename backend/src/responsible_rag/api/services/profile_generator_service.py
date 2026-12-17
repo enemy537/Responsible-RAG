@@ -44,6 +44,11 @@ class ProfileGeneratorService:
         """Source titles used in the most recent generation (delegates to augmenter)."""
         return self._get_augmenter().last_source_titles
 
+    @property
+    def last_search_failed(self) -> bool:
+        """Whether the most recent generation missed evidence because a search failed."""
+        return self._get_augmenter().last_search_failed
+
     def generate_prompt(
         self,
         *,

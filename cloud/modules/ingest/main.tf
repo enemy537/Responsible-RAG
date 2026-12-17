@@ -173,6 +173,7 @@ data "aws_iam_policy_document" "ingest" {
     actions = [
       "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem",
       "dynamodb:DeleteItem", "dynamodb:Query",
+      "dynamodb:Scan", # users: clear stored audience prompts when the profiles KB changes
     ]
     resources = concat(var.dynamodb_table_arns, [for arn in var.dynamodb_table_arns : "${arn}/index/*"])
   }

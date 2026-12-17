@@ -1,4 +1,21 @@
-"""Mapping of stored user profiles to audience-aware prompt input."""
+"""Mapping of stored user profiles to audience-aware prompts, generated once and stored.
+
+The audience prompt depends only on the profile (the evidence queries are fixed
+per field), so it is generated when first needed, stored on the user item
+(``users.profile_prompt``) with a key of the profile it was built from, and
+reused on every later turn until the profile (or ``PROMPT_VERSION``) changes.
+"""
+
+import hashlib
+import json
+import logging
+from collections.abc import Callable
+from datetime import UTC, datetime
+
+logger = logging.getLogger(__name__)
+
+#: Bump when the template or the evidence queries change, to regenerate stored prompts.
+PROMPT_VERSION = "2"
 
 DEFAULT_SYSTEM_PROMPT = (
     "You are a helpful, polite AI assistant. Answer the user's question "
@@ -80,8 +97,24 @@ def map_profile_to_generation(profile_doc: dict) -> dict[str, str]:
     return mapped
 
 
-def build_profile_prompt(profile_doc: dict | None, generator, query: str) -> str:
-    """Build the audience-aware system prompt, falling back to the default."""
+def profile_prompt_key(mapped: dict[str, str]) -> str:
+    """Identify the inputs of an audience prompt: same key, same prompt."""
+    payload = json.dumps({"version": PROMPT_VERSION, "profile": mapped}, sort_keys=True)
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def build_profile_prompt(
+    profile_doc: dict | None,
+    generator,
+    stored: dict | None = None,
+    save: Callable[[dict], None] | None = None,
+) -> str:
+    """The user's audience prompt: the stored one when still current, else generated once.
+
+    *stored* is the user's ``profile_prompt`` record; *save* persists a newly
+    generated one. A prompt built while an evidence search failed is used but
+    not stored, so the next turn tries again.
+    """
     if not profile_doc or profile_doc.get("profile_mode") == "general":
         return DEFAULT_SYSTEM_PROMPT
 
@@ -89,4 +122,19 @@ def build_profile_prompt(profile_doc: dict | None, generator, query: str) -> str
     if not mapped:
         return DEFAULT_SYSTEM_PROMPT
 
-    return generator.generate_prompt(user_profile=mapped, user_query=query)
+    key = profile_prompt_key(mapped)
+    if stored and stored.get("key") == key and stored.get("prompt"):
+        return stored["prompt"]
+
+    prompt = generator.generate_prompt(user_profile=mapped)
+    if save is not None and not generator.last_search_failed:
+        try:
+            save({
+                "key": key,
+                "prompt": prompt,
+                "sources": generator.last_source_titles,
+                "generated_at": datetime.now(UTC).isoformat(),
+            })
+        except Exception as exc:  # storing is an optimisation: never fail the turn
+            logger.warning("Could not store the audience prompt: %s", exc)
+    return prompt

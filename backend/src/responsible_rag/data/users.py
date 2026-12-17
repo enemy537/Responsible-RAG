@@ -5,11 +5,14 @@ so one ``GetItem`` returns the account, the demographic profile and the consent
 choices. ``ProfileRepository`` and ``ConsentRepository`` are thin views over it.
 """
 
+import logging
 from datetime import UTC, datetime
 
 from responsible_rag.data import _ddb
 from responsible_rag.data.ids import new_uuid
 from responsible_rag.errors import NotFoundError
+
+logger = logging.getLogger(__name__)
 
 
 def _now() -> str:
@@ -166,6 +169,16 @@ class ProfileRepository(_InlineMap):
             merged = {**data, "created_at": now, "updated_at": now}
         return self._write(user_id, merged)
 
+    def get_with_prompt(self, user_id: str) -> tuple[dict | None, dict | None]:
+        """The profile and its stored audience prompt (``users.profile_prompt``), in one read."""
+        user = self._user(user_id) or {}
+        profile = user.get("profile")
+        return ({**profile, "user_id": user_id} if profile else None), user.get("profile_prompt")
+
+    def save_prompt(self, user_id: str, record: dict) -> None:
+        """Store the generated audience prompt next to the profile it was built from."""
+        _ddb.update_item(self._table, {"user_id": user_id}, {"profile_prompt": record})
+
 
 class ConsentRepository(_InlineMap):
     """Consent and privacy choices (``users.consent``)."""
@@ -194,3 +207,28 @@ class ConsentRepository(_InlineMap):
             merged = {**data, "has_consented": True, "consented_at": now, "updated_at": now}
         return self._write(user_id, merged)
 
+
+def clear_profile_prompts() -> int:
+    """Drop every stored audience prompt; each is rebuilt on the user's next turn.
+
+    Called when the profiles knowledge base changes, since prompts embed its evidence.
+    """
+    from responsible_rag.data import schema
+    from responsible_rag.data.client import get_table
+
+    table = get_table(schema.USERS)
+    stale = _ddb.scan_all(
+        table, ProjectionExpression="user_id", FilterExpression="attribute_exists(profile_prompt)"
+    )
+    for item in stale:
+        _ddb.update_item(table, {"user_id": item["user_id"]}, {"profile_prompt": None})
+    return len(stale)
+
+
+def refresh_profile_prompts() -> None:
+    """:func:`clear_profile_prompts`, logged and never raising (an optimisation only)."""
+    try:
+        cleared = clear_profile_prompts()
+        logger.info("Profiles knowledge base changed: cleared %d stored audience prompts", cleared)
+    except Exception as exc:
+        logger.warning("Could not clear stored audience prompts: %s", exc)

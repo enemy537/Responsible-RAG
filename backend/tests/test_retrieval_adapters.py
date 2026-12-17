@@ -267,12 +267,12 @@ def retriever(hits, reranker, **settings):
     return Retriever(FakeEmbedder(), FakeStore(hits), reranker, cfg(**settings))
 
 
-def test_retriever_asks_for_30_candidates_floors_then_reranks():
+def test_retriever_asks_for_15_candidates_floors_then_reranks():
     store = FakeStore([hit("a", 0.9), hit("b", 0.2), hit("c", 0.6), hit("blank", 0.9, " ")])
     rr = FakeReranker([RerankResult(1, 0.7), RerankResult(0, 0.5), RerankResult(1, 0.001)])
     r = Retriever(FakeEmbedder(), store, rr, cfg())
     docs = r.retrieve("q")
-    assert store.calls == [("kb", 30)]
+    assert store.calls == [("kb", 15)]
     assert rr.docs == ["text a", "text c"]  # below-floor and blank dropped
     assert [d.id for d in docs] == ["c", "a"]  # rerank order; score 0.001 < min_score
     assert docs[0].metadata == {"source_id": "sc"} and docs[0].page_content == "text c"
@@ -319,8 +319,28 @@ def test_build_profile_prompt_enriches_only_non_default_fields():
 
     prompt = build_profile_prompt({"age_group": "Senior (65+ years)"}, evidence_search=search)
     assert asked == ["age_group"]
-    assert "Research-backed guidance for 'Senior (65+ years)':\nevidence for age_group" in prompt
+    assert "Background research on 'Senior (65+ years)'" in prompt
+    assert prompt.index("never patronising") < prompt.index("evidence for age_group")
     assert "RETRIEVED CONTEXT" in build_profile_prompt(None, user_query="hi")
+
+
+def test_each_profile_value_gets_its_own_concrete_rule():
+    low = build_profile_prompt({"education_level": "No formal education"})
+    expert = build_profile_prompt({"education_level": "Doctoral degree"})
+    assert "grade 6 reading level" in low and "grade 6" not in expert
+    assert "Write for an expert" in expert
+
+
+def test_profile_language_only_glosses_key_terms():
+    spanish = build_profile_prompt({"primary_language": "Spanish"})
+    assert "Answer in English, or in the language the user writes in" in spanish
+    assert "add the Spanish word for a key term" in spanish
+    assert "Answer in English" not in build_profile_prompt({"primary_language": "English"})
+
+
+def test_disability_rules_combine_every_listed_need():
+    prompt = build_profile_prompt({"disability_status": "Visual, Cognitive"})
+    assert "screen readers" in prompt and "One idea per sentence" in prompt
 
 
 def test_augmenter_searches_profiles_index_and_tracks_titles():
