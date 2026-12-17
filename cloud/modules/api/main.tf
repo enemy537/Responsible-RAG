@@ -147,14 +147,19 @@ data "aws_iam_policy_document" "api" {
   }
 
   statement {
-    sid       = "MailSend"
-    actions   = ["ses:SendEmail", "ses:SendRawEmail"]
-    resources = [var.ses_identity_arn]
+    sid     = "MailSend"
+    actions = ["ses:SendEmail", "ses:SendRawEmail"]
+    # SES authorises the sender identity and, while the account is in the SES sandbox,
+    # every recipient identity too: scope to this account's identities, not one ARN.
+    resources = [
+      var.ses_identity_arn,
+      "arn:${local.partition}:ses:${var.region}:${local.account_id}:identity/*",
+    ]
   }
 
   statement {
-    sid       = "Secrets"
-    actions   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
+    sid     = "Secrets"
+    actions = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
     # GetParametersByPath is authorised on the path itself; the others on each parameter.
     resources = [
       "arn:${local.partition}:ssm:${var.region}:${local.account_id}:parameter${var.ssm_prefix}",
