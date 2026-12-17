@@ -16,6 +16,16 @@ variable "owner" {
   default     = "responsible-rag"
 }
 
+variable "aws_account_id" {
+  description = "The only AWS account this stack may touch (the UofC account). Terraform refuses to plan or apply with credentials for any other account."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9]{12}$", var.aws_account_id))
+    error_message = "aws_account_id must be a 12-digit AWS account id."
+  }
+}
+
 variable "region" {
   description = "Primary AWS region for all resources."
   type        = string
@@ -44,28 +54,31 @@ variable "rerank_region" {
   default     = "us-west-2"
 }
 
+# Chat models are called through Bedrock's OpenAI-compatible endpoint
+# (bedrock-mantle), which names them without the runtime "-1:0" suffix:
+# list them with GET https://bedrock-mantle.<region>.api.aws/v1/models.
 variable "model_answer" {
   description = "Bedrock model ID that writes answers."
   type        = string
-  default     = "openai.gpt-oss-120b-1:0"
+  default     = "openai.gpt-oss-120b"
 }
 
 variable "model_router" {
   description = "Bedrock model ID for intent routing."
   type        = string
-  default     = "openai.gpt-oss-20b-1:0"
+  default     = "openai.gpt-oss-20b"
 }
 
 variable "model_memory" {
   description = "Bedrock model ID for conversation memory summaries."
   type        = string
-  default     = "openai.gpt-oss-20b-1:0"
+  default     = "openai.gpt-oss-20b"
 }
 
 variable "model_fallback" {
   description = "Bedrock model ID used when the answer model is throttled or failing."
   type        = string
-  default     = "qwen.qwen3-235b-a22b-2507-v1:0"
+  default     = "qwen.qwen3-235b-a22b-2507"
 }
 
 variable "model_embedding" {

@@ -1,3 +1,8 @@
+output "region" {
+  description = "Primary region; the deploy scripts point the AWS CLI at it."
+  value       = var.region
+}
+
 output "name_prefix" {
   description = "Prefix applied to every resource name."
   value       = local.name_prefix
@@ -63,4 +68,9 @@ output "ingest_queue_url" {
 output "ssm_prefix" {
   description = "SSM path prefix of the app secrets."
   value       = module.api.ssm_prefix
+}
+
+output "archive_bucket" {
+  description = "Conversation archive bucket (research export reads it)."
+  value       = module.archive.bucket
 }

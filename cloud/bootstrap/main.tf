@@ -10,6 +10,11 @@ terraform {
   }
 }
 
+variable "aws_account_id" {
+  description = "The only AWS account the state bucket may be created in (the UofC account)."
+  type        = string
+}
+
 variable "region" {
   description = "Region of the state bucket."
   type        = string
@@ -23,7 +28,8 @@ variable "project" {
 }
 
 provider "aws" {
-  region = var.region
+  region              = var.region
+  allowed_account_ids = [var.aws_account_id] # refuse any other account
 
   default_tags {
     tags = {

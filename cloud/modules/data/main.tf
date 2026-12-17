@@ -1,3 +1,6 @@
+# Bucket names are global: the account id keeps them unique and reusable after a delete.
+data "aws_caller_identity" "current" {}
+
 # DynamoDB tables mirror backend/src/responsible_rag/data/schema.py (D1).
 # All tables are on-demand and use the `ttl` attribute for expiry.
 
@@ -185,7 +188,7 @@ resource "aws_dynamodb_table" "rate_limits" {
 
 # Transient uploads (admin multipart PUTs). Ingestion deletes objects on success.
 resource "aws_s3_bucket" "uploads" {
-  bucket = "${var.name_prefix}-uploads"
+  bucket = "${var.name_prefix}-uploads-${data.aws_caller_identity.current.account_id}"
 }
 
 resource "aws_s3_bucket_public_access_block" "uploads" {

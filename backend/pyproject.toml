@@ -34,6 +34,7 @@ dev = [
     "ruff>=0.4.0",
     "mypy>=1.10.0",
     "moto[dynamodb,s3,s3vectors,sqs]>=5.2.7",
+    "botocore[crt]>=1.45.1",
 ]
 # Local stack only (docker compose / uvicorn / Qdrant); never shipped to Lambda.
 local = [

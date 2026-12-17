@@ -78,7 +78,7 @@ This rebuilds the Lambda zips and frontend from that tag and applies the older T
 ```sh
 APP_ENV=aws DYNAMODB__TABLE_PREFIX=$(cloud/tf.sh output -raw name_prefix)- \
   uv run --project backend python scripts/export_research.py \
-  --archive-bucket <archive bucket> -o research.jsonl
+  --archive-bucket "$(cloud/tf.sh output -raw archive_bucket)" -o research.jsonl
 ```
 See [research-data.md](research-data.md). Store the file encrypted.
 

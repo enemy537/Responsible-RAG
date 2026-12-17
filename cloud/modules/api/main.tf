@@ -98,9 +98,17 @@ data "aws_iam_policy_document" "api" {
     resources = ["arn:${local.partition}:bedrock-mantle:${var.region}:${local.account_id}:project/*"]
   }
 
+  # bedrock:Rerank supports no resource-level permissions: it must be granted on "*".
+  # The model it calls is still checked through InvokeModel below.
   statement {
-    sid       = "BedrockRerank"
-    actions   = ["bedrock:Rerank", "bedrock:InvokeModel"]
+    sid       = "BedrockRerankApi"
+    actions   = ["bedrock:Rerank"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "BedrockRerankModel"
+    actions   = ["bedrock:InvokeModel"]
     resources = ["arn:${local.partition}:bedrock:${var.rerank_region}::foundation-model/${var.model_rerank}"]
   }
 
@@ -147,7 +155,11 @@ data "aws_iam_policy_document" "api" {
   statement {
     sid       = "Secrets"
     actions   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
-    resources = ["arn:${local.partition}:ssm:${var.region}:${local.account_id}:parameter${var.ssm_prefix}/*"]
+    # GetParametersByPath is authorised on the path itself; the others on each parameter.
+    resources = [
+      "arn:${local.partition}:ssm:${var.region}:${local.account_id}:parameter${var.ssm_prefix}",
+      "arn:${local.partition}:ssm:${var.region}:${local.account_id}:parameter${var.ssm_prefix}/*",
+    ]
   }
 }
 

@@ -1,5 +1,8 @@
+# Bucket names are global: the account id keeps them unique and reusable after a delete.
+data "aws_caller_identity" "current" {}
+
 resource "aws_s3_bucket" "archive" {
-  bucket = "${var.name_prefix}-archive"
+  bucket = "${var.name_prefix}-archive-${data.aws_caller_identity.current.account_id}"
 }
 
 resource "aws_s3_bucket_public_access_block" "archive" {

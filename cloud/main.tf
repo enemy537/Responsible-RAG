@@ -1,5 +1,6 @@
 provider "aws" {
-  region = var.region
+  region              = var.region
+  allowed_account_ids = [var.aws_account_id] # refuse any other account
 
   default_tags {
     tags = local.tags
@@ -8,8 +9,9 @@ provider "aws" {
 
 # CloudFront certificates must live in us-east-1 (C2).
 provider "aws" {
-  alias  = "us_east_1"
-  region = "us-east-1"
+  alias               = "us_east_1"
+  region              = "us-east-1"
+  allowed_account_ids = [var.aws_account_id]
 
   default_tags {
     tags = local.tags
@@ -18,8 +20,9 @@ provider "aws" {
 
 # Bedrock Rerank is called here (IAM scoping in C4 only).
 provider "aws" {
-  alias  = "us_west_2"
-  region = "us-west-2"
+  alias               = "us_west_2"
+  region              = "us-west-2"
+  allowed_account_ids = [var.aws_account_id]
 
   default_tags {
     tags = local.tags

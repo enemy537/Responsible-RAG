@@ -1,3 +1,6 @@
+# Bucket names are global: the account id keeps them unique and reusable after a delete.
+data "aws_caller_identity" "current" {}
+
 terraform {
   required_providers {
     aws = {
@@ -57,7 +60,7 @@ data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
 # --- Private site bucket ---------------------------------------------------------------
 
 resource "aws_s3_bucket" "site" {
-  bucket = "${var.name_prefix}-site"
+  bucket = "${var.name_prefix}-site-${data.aws_caller_identity.current.account_id}"
 }
 
 resource "aws_s3_bucket_public_access_block" "site" {

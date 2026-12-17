@@ -13,6 +13,9 @@ tf() { "$CLOUD/tf.sh" "$@"; }
 log() { printf '\n==> %s\n' "$*"; }
 die() { echo "error: $*" >&2; exit 1; }
 
+# The AWS CLI calls below (SSM, S3) must hit the stack's region, not the CLI default.
+export AWS_REGION="${AWS_REGION:-$(tf output -raw region 2>/dev/null || echo us-east-2)}"
+
 cmd_init() {
   [ -f "$CLOUD/backend.hcl" ] || die "cloud/backend.hcl missing: copy backend.hcl.example and set the state bucket"
   tf init -backend-config=backend.hcl "$@"
