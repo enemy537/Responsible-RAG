@@ -2,6 +2,7 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { useChatStore } from '@/stores/chatStore';
 
 type UserRole = 'user' | 'admin';
 
@@ -95,6 +96,12 @@ export const useAuthStore = create<AuthStore>()(
     { name: 'auth-store' }
   )
 );
+
+// Conversations live in memory and are not tied to a user: drop them whenever
+// the signed-in identity changes, so one account never sees another's history.
+useAuthStore.subscribe((state, previous) => {
+  if (state.user?.id !== previous.user?.id) useChatStore.getState().clearUserData();
+});
 
 export function useAuth() {
   const store = useAuthStore();

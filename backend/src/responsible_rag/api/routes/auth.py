@@ -1,9 +1,10 @@
 """Authentication routes: register, verify, login, reset, Google OAuth."""
 
 import math
+import secrets
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Cookie, Depends
 from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -284,18 +285,43 @@ async def reset_password(
     return {"message": "Password reset successful. You can now sign in."}
 
 
+# OAuth ``state``: a random value sent to Google and kept in a short-lived,
+# HttpOnly cookie. The callback only proceeds when both match, so nobody can
+# complete a sign-in the browser did not start (login CSRF).
+_OAUTH_STATE_COOKIE = "oauth_state"
+_OAUTH_STATE_PATH = "/api/v1/auth/google"
+_OAUTH_STATE_TTL_SECONDS = 600
+
+
 @router.get("/google")
 async def google_login():
     """Redirect to Google's OAuth consent screen."""
-    return RedirectResponse(get_google_auth_url())
+    state = secrets.token_urlsafe(32)
+    response = RedirectResponse(get_google_auth_url(state))
+    response.set_cookie(
+        _OAUTH_STATE_COOKIE,
+        state,
+        max_age=_OAUTH_STATE_TTL_SECONDS,
+        path=_OAUTH_STATE_PATH,
+        httponly=True,
+        secure=get_settings().app_env == "aws",
+        samesite="lax",  # sent on Google's top-level redirect back to us
+    )
+    return response
 
 
 @router.get("/google/callback")
 async def google_callback(
     code: str,
+    state: str = "",
+    oauth_state: str | None = Cookie(None),
     users: UserRepository = Depends(get_user_repository),
 ):
-    """Exchange the OAuth code, upsert the user, and redirect with a token."""
+    """Check the OAuth state, exchange the code, upsert the user, redirect with a token."""
+    if not state or not oauth_state or not secrets.compare_digest(state, oauth_state):
+        response = RedirectResponse(f"{get_settings().frontend_url}/login?error=google_auth_failed")
+        response.delete_cookie(_OAUTH_STATE_COOKIE, path=_OAUTH_STATE_PATH)
+        return response
     try:
         token_data = await exchange_google_code(code)
         google_user = await get_google_user(token_data["access_token"])
@@ -326,9 +352,11 @@ async def google_callback(
         user_id, role, is_new = created["user_id"], "user", True
 
     token = create_token({"sub": user_id, "role": role, "onboarding": is_new})
-    return RedirectResponse(
+    response = RedirectResponse(
         f"{get_settings().frontend_url}/auth/callback?token={token}&is_new={str(is_new).lower()}"
     )
+    response.delete_cookie(_OAUTH_STATE_COOKIE, path=_OAUTH_STATE_PATH)
+    return response
 
 
 @router.post("/onboarding/complete")

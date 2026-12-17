@@ -20,6 +20,8 @@ interface ChatStore {
   addConversation: (conversation: Conversation) => void;
   removeConversation: (id: string) => void;
   renameConversation: (id: string, title: string) => void;
+  /** Forget every conversation and message: call whenever the signed-in user changes. */
+  clearUserData: () => void;
 }
 
 export const useChatStore = create<ChatStore>()((set) => ({
@@ -52,4 +54,6 @@ export const useChatStore = create<ChatStore>()((set) => ({
     set((state) => ({
       conversations: state.conversations.map((c) => (c.id === id ? { ...c, title } : c)),
     })),
+  clearUserData: () =>
+    set({ conversations: [], activeConversationId: null, messages: [], isStreaming: false }),
 }));

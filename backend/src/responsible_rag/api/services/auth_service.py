@@ -50,15 +50,20 @@ _GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 _GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 _GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
 
-def get_google_auth_url() -> str:
+def get_google_auth_url(state: str) -> str:
+    """Google's consent URL; ``state`` is echoed back to the callback (CSRF check)."""
     auth = auth_settings()
     params = {
+        "state": state,
         "client_id": auth.google_client_id,
         "redirect_uri": auth.google_redirect_uri,
         "response_type": "code",
         "scope": "openid email profile",
         "access_type": "offline",
-        "prompt": "consent",
+        # Always show Google's account chooser: without it Google silently reuses
+        # the account the browser is signed into, so a second person on the same
+        # browser lands in the first person's account.
+        "prompt": "select_account consent",
     }
     return f"{_GOOGLE_AUTH_URL}?{urlencode(params)}"
 

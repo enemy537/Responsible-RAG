@@ -154,6 +154,8 @@ export function useChat() {
       const items = await api.conversations.listAll();
       chatStore.setConversations(items.map(toConversationSummary));
     } catch (err) {
+      // Never keep showing a list that may belong to a previous session.
+      chatStore.setConversations([]);
       console.error('Failed to load conversations', err);
     }
   }, [chatStore]);
