@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import type { SourceType } from '@/types/source';
 import type { SourceMetadataFormData } from '@/lib/schemas/source.schema';
 import type { ExtractedMetadata } from '@/lib/utils/metadataExtractor';
 import { cn } from '@/lib/utils';
+import { KNOWLEDGE_BASES, KB_LABEL, KB_DESCRIPTION, parseKb, sourcesPath, type KnowledgeBase } from '@/lib/knowledgeBase';
 
 type WizardStep = 'type' | 'upload' | 'metadata';
 
@@ -33,8 +34,9 @@ const PHASE_LABEL: Record<UploadProgress['phase'], string> = {
 };
 
 /** Source fields in the snake_case shape the API stores. */
-function toPayload(data: SourceMetadataFormData, sourceType: SourceType) {
+function toPayload(data: SourceMetadataFormData, sourceType: SourceType, kb: KnowledgeBase) {
   return {
+    kb,
     title: data.title,
     source_type: sourceType,
     authors: data.authors,
@@ -52,6 +54,8 @@ function toPayload(data: SourceMetadataFormData, sourceType: SourceType) {
 
 export function AddSourceWizard() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [kb, setKb] = useState<KnowledgeBase>(() => parseKb(searchParams.get('kb')));
   const [currentStep, setCurrentStep] = useState<WizardStep>('type');
   const [selectedType, setSelectedType] = useState<SourceType | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -80,7 +84,7 @@ export function AddSourceWizard() {
   const handleMetadataSubmit = useCallback(
     async (data: SourceMetadataFormData) => {
       if (!selectedType) return;
-      const payload = toPayload(data, selectedType);
+      const payload = toPayload(data, selectedType, kb);
       setSubmitting(true);
       try {
         if (isFileType) {
@@ -98,7 +102,7 @@ export function AddSourceWizard() {
           await api.uploads.addUrl(data.url, payload);
           toast.success('Webpage submitted for processing');
         }
-        navigate('/admin/sources');
+        navigate(sourcesPath(kb));
       } catch (err) {
         if (isAbortError(err)) {
           toast.info('Upload cancelled');
@@ -111,7 +115,7 @@ export function AddSourceWizard() {
         setSubmitting(false);
       }
     },
-    [selectedType, isFileType, file, navigate],
+    [selectedType, isFileType, file, kb, navigate],
   );
 
   const handleBack = () => {
@@ -138,7 +142,10 @@ export function AddSourceWizard() {
   return (
     <div className="space-y-8">
       {/* Step indicator: numbered trail posts */}
-      <h1 className="font-display text-xl font-bold border-b pb-3">Add source</h1>
+      <div className="border-b pb-3">
+        <h1 className="font-display text-xl font-bold">Add source</h1>
+        <p className="text-sm text-muted-foreground">Adding to: {KB_LABEL[kb]}</p>
+      </div>
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-2" aria-label="Steps">
         {steps.map((step, i) => {
           const isActive = step.key === currentStep;
@@ -173,7 +180,33 @@ export function AddSourceWizard() {
       {/* Step content */}
       <div>
         {currentStep === 'type' && (
-          <SourceTypeSelector value={selectedType} onChange={handleTypeSelect} />
+          <div className="space-y-8">
+            <fieldset className="space-y-2">
+              <legend className="font-display text-lg font-bold">Knowledge base</legend>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                {KNOWLEDGE_BASES.map((value) => (
+                  <label
+                    key={value}
+                    className="flex min-h-11 flex-1 cursor-pointer items-start gap-3 rounded-md border bg-card px-3 py-2 has-[:checked]:border-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring"
+                  >
+                    <input
+                      type="radio"
+                      name="kb"
+                      value={value}
+                      checked={kb === value}
+                      onChange={() => setKb(value)}
+                      className="mt-1.5 h-4 w-4 accent-[var(--primary)]"
+                    />
+                    <span>
+                      <span className="block font-bold">{KB_LABEL[value]}</span>
+                      <span className="block text-sm text-muted-foreground">{KB_DESCRIPTION[value]}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <SourceTypeSelector value={selectedType} onChange={handleTypeSelect} />
+          </div>
         )}
 
         {currentStep === 'upload' && selectedType && (

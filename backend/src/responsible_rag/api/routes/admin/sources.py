@@ -28,6 +28,7 @@ from responsible_rag.api.services.source_service import (
     SourceService,
     SourceSortField,
 )
+from responsible_rag.data.sources import KnowledgeBase, normalize_kb
 
 router = APIRouter()
 router.include_router(uploads_router)
@@ -53,6 +54,7 @@ def _meta_to_response(meta: dict) -> SourceResponse:
         status=meta.get("status", "indexed"),
         error_message=meta.get("error_message") or None,
         chunk_count=meta.get("chunk_count", 0),
+        kb=normalize_kb(meta.get("kb")),
     )
 
 
@@ -61,6 +63,7 @@ def _meta_to_response(meta: dict) -> SourceResponse:
 
 @router.get("", response_model=SourceListResponse)
 def list_sources(
+    kb: KnowledgeBase = Query("rag", description="rag (chat) or profiles (profile generation)"),
     page: int = Query(1, ge=1),
     limit: int = Query(25, ge=1, le=100),
     status: str | None = Query(None),
@@ -79,6 +82,7 @@ def list_sources(
     """
     try:
         sources, total = service.query_sources(
+            kb=kb,
             q=q,
             status=status,
             source_type=source_type,

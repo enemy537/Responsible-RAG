@@ -4,6 +4,7 @@ schemas/source.py — Knowledge-base source documents
 Metadata plus lightweight status tracking (stored in Qdrant payload).
 """
 
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -33,6 +34,7 @@ class SourceCreateRequest(BaseModel):
         "low", description="'low', 'medium', or 'high'.",
     )
     internal_notes: str | None = Field(None, max_length=2000)
+    kb: Literal["rag", "profiles"] = Field("rag", description="Knowledge base the source belongs to.")
 
 
 class SourceUpdateRequest(BaseModel):
@@ -70,6 +72,7 @@ class SourceResponse(BaseModel):
     status: str = Field("indexed")
     error_message: str | None = None
     chunk_count: int = Field(0)
+    kb: Literal["rag", "profiles"] = Field("rag", description="Chat (rag) or profile-generation (profiles) knowledge base.")
 
     model_config = {"populate_by_name": True}
 

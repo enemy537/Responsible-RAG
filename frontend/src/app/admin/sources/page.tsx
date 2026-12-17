@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminShell } from '@/components/layout/AdminShell';
@@ -9,6 +9,8 @@ import { AdminGuard } from '@/components/AuthGuard';
 import { SourceTable } from '@/components/admin/SourceTable';
 import { api, type SourceResponseDTO, type SourceSortField } from '@/lib/api';
 import { toErrorMessage } from '@/lib/errors';
+import { KNOWLEDGE_BASES, KB_LABEL, KB_DESCRIPTION, parseKb, type KnowledgeBase } from '@/lib/knowledgeBase';
+import { cn } from '@/lib/utils';
 
 // Page sizes offered in the table's "rows per page" selector.
 // The page size is user-selectable; these are the available choices,
@@ -17,6 +19,8 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 const DEFAULT_PAGE_SIZE = 25;
 
 export default function SourcesLibraryPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const kb = parseKb(searchParams.get('kb'));
   const [sources, setSources] = useState<SourceResponseDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +53,7 @@ export default function SourcesLibraryPage() {
     setError(null);
     try {
       const data = await api.sources.list({
+        kb,
         page,
         limit: pageSize,
         q: debouncedQ.trim() || undefined,
@@ -65,7 +70,7 @@ export default function SourcesLibraryPage() {
     } finally {
       if (seq === requestSeqRef.current) setLoading(false);
     }
-  }, [page, pageSize, debouncedQ, typeFilter, sortField, sortDir]);
+  }, [kb, page, pageSize, debouncedQ, typeFilter, sortField, sortDir]);
 
   // Keep the ref pointing at the latest loadSources so the polling
   // interval never calls a stale closure (e.g. from a previous page).
@@ -102,6 +107,33 @@ export default function SourcesLibraryPage() {
       pollingRef.current = null;
     };
   }, []);
+
+  const handleKbChange = (next: KnowledgeBase) => {
+    if (next === kb) return;
+    setSearchParams(next === 'rag' ? {} : { kb: next });
+    setSources([]);
+    setTotal(0);
+    setLoading(true);
+    setPage(1);
+    setQ('');
+    setDebouncedQ('');
+    setTypeFilter('all');
+    setSortField('publication_date');
+    setSortDir('desc');
+  };
+
+  const handleTabKeyDown = (e: React.KeyboardEvent, index: number) => {
+    const last = KNOWLEDGE_BASES.length - 1;
+    let target = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') target = index === last ? 0 : index + 1;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') target = index === 0 ? last : index - 1;
+    else if (e.key === 'Home') target = 0;
+    else if (e.key === 'End') target = last;
+    if (target < 0) return;
+    e.preventDefault();
+    handleKbChange(KNOWLEDGE_BASES[target]);
+    document.getElementById(`kb-tab-${KNOWLEDGE_BASES[target]}`)?.focus();
+  };
 
   const handleSearchChange = (value: string) => {
     setQ(value);
@@ -140,18 +172,51 @@ export default function SourcesLibraryPage() {
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-xl font-bold font-display">Sources</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Manage your knowledge base sources
-            </p>
           </div>
           <Button asChild>
-            <Link to="/admin/sources/new">
+            <Link to={`/admin/sources/new?kb=${kb}`}>
               <Plus className="w-4 h-4 mr-2" />
               Add Source
             </Link>
           </Button>
         </div>
 
+        {/* Knowledge base switch */}
+        <div className="space-y-2">
+          <div
+            role="tablist"
+            aria-label="Knowledge base"
+            className="inline-flex rounded-md border bg-card p-1"
+          >
+            {KNOWLEDGE_BASES.map((value, i) => {
+              const selected = value === kb;
+              return (
+                <button
+                  key={value}
+                  id={`kb-tab-${value}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls="kb-panel"
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => handleKbChange(value)}
+                  onKeyDown={(e) => handleTabKeyDown(e, i)}
+                  className={cn(
+                    'min-h-11 rounded-sm px-4 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                    selected
+                      ? 'bg-primary font-bold text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {KB_LABEL[value]}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-sm text-muted-foreground">{KB_DESCRIPTION[kb]}</p>
+        </div>
+
+        <div id="kb-panel" role="tabpanel" aria-labelledby={`kb-tab-${kb}`} className="space-y-6">
         {/* Loading state */}
         {loading && (
           <div className="flex items-center justify-center py-12">
@@ -173,6 +238,7 @@ export default function SourcesLibraryPage() {
         {/* Source table */}
         {!loading && !error && (
           <SourceTable
+            kb={kb}
             sources={sources.map(s => ({
               id: s.id,
               title: s.title,
@@ -211,6 +277,7 @@ export default function SourcesLibraryPage() {
             onRefresh={loadSources}
           />
         )}
+        </div>
       </div>
     </AdminShell>
     </AdminGuard>

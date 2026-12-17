@@ -1,5 +1,6 @@
 'use client';
 
+import { KB_LABEL, type KnowledgeBase } from '@/lib/knowledgeBase';
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
@@ -69,6 +70,8 @@ const typeIcons: Record<SourceType, React.ElementType> = {
 };
 
 interface SourceTableProps {
+  /** Knowledge base being listed; drives the empty state and the add link. */
+  kb?: KnowledgeBase;
   sources: Source[];
   total: number;
   page: number;
@@ -89,6 +92,7 @@ interface SourceTableProps {
 }
 
 export function SourceTable({
+  kb = 'rag',
   sources,
   total,
   page,
@@ -218,17 +222,21 @@ export function SourceTable({
           <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
             <FileText className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-semibold mb-1">No sources found</h3>
+          <h3 className="text-lg font-semibold mb-1">
+            {search || typeFilter !== 'all'
+              ? 'No sources found'
+              : `No sources in the ${KB_LABEL[kb].toLowerCase()} yet.`}
+          </h3>
           <p className="text-sm text-muted-foreground mb-4">
             {search || typeFilter !== 'all'
               ? 'Try adjusting your filters or search terms.'
-              : 'Start building your knowledge base by adding your first source.'}
+              : 'Add a source to start building it.'}
           </p>
           {!search && typeFilter === 'all' && (
             <Button asChild>
-              <Link to="/admin/sources/new">
+              <Link to={`/admin/sources/new?kb=${kb}`}>
                 <Plus className="w-4 h-4 mr-2" />
-                Add your first source
+                Add a source
               </Link>
             </Button>
           )}

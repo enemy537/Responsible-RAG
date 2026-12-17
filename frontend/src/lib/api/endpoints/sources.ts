@@ -12,8 +12,9 @@ import type {
 export const sourceEndpoints = {
   /** List one page of sources, filtered and sorted server-side. */
   list: (params: SourceListParams = {}) => {
-    const { page = 1, limit = 25, status, sourceType, q, sort, dir } = params;
+    const { kb, page = 1, limit = 25, status, sourceType, q, sort, dir } = params;
     const query = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (kb) query.set('kb', kb);
     if (status) query.set('status', status);
     if (sourceType) query.set('source_type', sourceType);
     if (q) query.set('q', q);

@@ -2,12 +2,12 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class UploadMetadata(BaseModel):
     title: str | None = Field(None, max_length=300)
-    kb: Literal["kb", "profiles"] = "kb"
+    kb: Literal["rag", "profiles"] = "rag"  # chat knowledge base or profile-generation knowledge base
     authors: list[str] = Field(default_factory=list)
     publication_date: str | None = None
     publisher: str | None = Field(None, max_length=200)
@@ -18,6 +18,12 @@ class UploadMetadata(BaseModel):
     tags: list[str] = Field(default_factory=list)
     content_sensitivity: str = "low"
     internal_notes: str | None = Field(None, max_length=2000)
+
+    @field_validator("kb", mode="before")
+    @classmethod
+    def _legacy_kb(cls, value):
+        """Older clients sent ``"kb"`` for the chat knowledge base."""
+        return "rag" if value == "kb" else value
 
 
 class StartUploadRequest(BaseModel):

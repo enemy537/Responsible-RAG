@@ -7,9 +7,13 @@
  */
 
 import { ApiError, apiRequest, authHeaderFor } from '../client';
+import type { KnowledgeBase } from '../../knowledgeBase';
 
 /** Source fields sent with an upload or a URL ingest (snake_case, as stored). */
-export type SourceMetadataPayload = Record<string, unknown>;
+export type SourceMetadataPayload = Record<string, unknown> & {
+  /** Knowledge base to index into (server default: chat). */
+  kb?: KnowledgeBase;
+};
 
 export interface UploadInitRequest {
   filename: string;

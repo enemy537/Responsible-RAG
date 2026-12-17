@@ -1,5 +1,7 @@
 /** Knowledge-base source DTOs. */
 
+import type { KnowledgeBase } from '../../knowledgeBase';
+
 export interface SourceResponseDTO {
   id: string;
   title: string;
@@ -14,6 +16,8 @@ export interface SourceResponseDTO {
   tags: string[];
   content_sensitivity: string;
   internal_notes: string | null;
+  /** Which knowledge base the source belongs to. */
+  kb: KnowledgeBase;
   status: 'uploading' | 'processing' | 'transcribing' | 'indexed' | 'error';
   error_message: string | null;
   chunk_count: number;
@@ -41,6 +45,8 @@ export type SourceSortField =
 
 /** Query for one page of the source list; filtering happens server-side. */
 export interface SourceListParams {
+  /** Knowledge base to list (server default: chat). */
+  kb?: KnowledgeBase;
   /** 1-based page number. */
   page?: number;
   limit?: number;
@@ -72,6 +78,8 @@ export interface StatsResponseDTO {
   processing_sources: number;
   error_sources: number;
   incomplete_metadata: number;
+  /** Sources in the profile knowledge base (total_sources counts the chat one). */
+  profile_sources: number;
   /** Whether the embedding API is in cooldown (quota exceeded). */
   embedding_cooldown_active: boolean;
   /** Seconds remaining in the current cooldown (0 if none). */

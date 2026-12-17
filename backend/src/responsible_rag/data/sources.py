@@ -13,6 +13,20 @@ from responsible_rag.data import _ddb
 
 SourceStatus = Literal["uploading", "processing", "transcribing", "indexed", "error"]
 
+# Two knowledge bases share this catalogue: "rag" answers chat questions,
+# "profiles" grounds profile generation. Each maps to its own vector index.
+KnowledgeBase = Literal["rag", "profiles"]
+
+
+def normalize_kb(value: str | None) -> KnowledgeBase:
+    """Catalogue value for a source; older rows written ``"kb"`` for the chat KB."""
+    return "profiles" if value == "profiles" else "rag"
+
+
+def vector_index(kb: str | None) -> str:
+    """Vector index (``"kb"`` or ``"profiles"``) that holds a knowledge base's chunks."""
+    return "profiles" if normalize_kb(kb) == "profiles" else "kb"
+
 # Attributes describing where a source came from (``set_reference``).
 REFERENCE_FIELDS = (
     "original_filename",
@@ -78,7 +92,7 @@ class SourceRepository:
         """Every source (a Scan: the catalogue is small). ``kb`` filters ``rag``/``profiles``."""
         items = _ddb.scan_all(self._table)
         if kb:
-            items = [item for item in items if item.get("kb", "rag") == kb]
+            items = [item for item in items if normalize_kb(item.get("kb")) == normalize_kb(kb)]
         return items
 
     def update(self, source_id: str, fields: dict) -> dict | None:

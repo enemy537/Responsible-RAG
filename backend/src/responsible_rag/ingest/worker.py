@@ -25,6 +25,7 @@ from typing import Any
 from responsible_rag.adapters.ports import Embedder, TranscriptionError, VectorRecord
 from responsible_rag.adapters.queue import JobPending
 from responsible_rag.adapters.transcribe import handle_for
+from responsible_rag.data.sources import vector_index
 from responsible_rag.ingest.catalog import SourceCatalog
 
 logger = logging.getLogger(__name__)
@@ -189,7 +190,7 @@ class IngestWorker:
         chunks = [c for c in self._chunk(docs) if c.page_content.strip()]
         if not chunks:
             raise IngestError("The source produced no text")
-        index = row.get("kb", "kb")
+        index = vector_index(row.get("kb"))
         citation = {k: row[k] for k in _CITATION_FIELDS if row.get(k)}
         texts = [c.page_content for c in chunks]
         vectors: list[list[float]] = []

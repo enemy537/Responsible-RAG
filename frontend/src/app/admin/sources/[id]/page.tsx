@@ -34,6 +34,7 @@ import { ProcessingStatus } from '@/components/admin/ProcessingStatus';
 import { api, type SourceResponseDTO } from '@/lib/api';
 import { SOURCE_TYPE_CONFIG, type SourceType } from '@/types/source';
 import { cn } from '@/lib/utils';
+import { KB_LABEL, sourcesPath } from '@/lib/knowledgeBase';
 
 const typeIcons: Record<SourceType, React.ElementType> = {
   pdf: FileText,
@@ -86,7 +87,7 @@ export default function SourceDetailPage() {
   const handleDelete = async () => {
     try {
       await api.sources.delete(id);
-      navigate('/admin/sources');
+      navigate(sourcesPath(source?.kb ?? 'rag'));
     } catch {
       // stay on page
     }
@@ -172,7 +173,7 @@ export default function SourceDetailPage() {
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <Button variant="ghost" size="icon" className="flex-shrink-0" asChild>
-              <Link to="/admin/sources" aria-label="Back to sources">
+              <Link to={sourcesPath(source.kb)} aria-label="Back to sources">
                 <ArrowLeft className="w-5 h-5" />
               </Link>
             </Button>
@@ -204,6 +205,7 @@ export default function SourceDetailPage() {
             status={source.status as any}
             errorMessage={source.error_message}
           />
+          <span className="text-sm text-muted-foreground">{KB_LABEL[source.kb ?? 'rag']}</span>
           <span className="text-xs text-muted-foreground">
             {source.chunk_count} chunk{source.chunk_count !== 1 ? 's' : ''}
           </span>

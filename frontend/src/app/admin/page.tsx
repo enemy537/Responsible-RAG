@@ -143,7 +143,8 @@ export default function AdminDashboardPage() {
                   <h2 id="dash-kb" className="font-display text-lg font-bold">Knowledge base</h2>
                   <DefList
                     items={[
-                      ['Sources', stats.total_sources],
+                      ['Chat knowledge base', stats.total_sources],
+                      ['Profile knowledge base', <Link key="kb-profiles" to="/admin/sources?kb=profiles" className="rounded-sm underline">{stats.profile_sources}</Link>],
                       ['Indexed', stats.indexed_sources],
                       ['Processing', stats.processing_sources],
                       ['With errors', stats.error_sources],

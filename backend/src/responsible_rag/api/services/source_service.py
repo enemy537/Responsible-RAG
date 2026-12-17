@@ -12,7 +12,7 @@ import logging
 from typing import Literal
 from uuid import uuid4
 
-from responsible_rag.data.sources import SourceRepository
+from responsible_rag.data.sources import KnowledgeBase, SourceRepository, normalize_kb, vector_index
 
 SourceSortField = Literal["title", "source_type", "publication_date", "status", "chunk_count"]
 SortDirection = Literal["asc", "desc"]
@@ -39,9 +39,9 @@ class SourceService:
 
     # ── CRUD ──────────────────────────────────────────────────────────────────
 
-    def list_sources(self) -> list[dict]:
-        """Return one metadata dict per source in the RAG knowledge base."""
-        sources = self._catalog.list_all(kb="rag")
+    def list_sources(self, kb: KnowledgeBase = "rag") -> list[dict]:
+        """Return one metadata dict per source in one knowledge base (chat ``rag`` or ``profiles``)."""
+        sources = self._catalog.list_all(kb=kb)
         for source in sources:
             source.setdefault("status", "indexed")
         return sources
@@ -49,6 +49,7 @@ class SourceService:
     def query_sources(
         self,
         *,
+        kb: KnowledgeBase = "rag",
         q: str | None = None,
         status: str | None = None,
         source_type: str | None = None,
@@ -62,7 +63,7 @@ class SourceService:
         Filtering, sorting and paging happen here so the client only receives
         the page it shows; ``total`` counts every match, not just the page.
         """
-        sources = filter_sources(self.list_sources(), q=q, status=status, source_type=source_type)
+        sources = filter_sources(self.list_sources(kb), q=q, status=status, source_type=source_type)
         sort_sources(sources, sort, direction)
         start = (page - 1) * limit
         return sources[start : start + limit], len(sources)
@@ -92,7 +93,7 @@ class SourceService:
         row = self._catalog.get(source_id)
         if row is None:
             return False
-        self.vectors.delete_by_source("profiles" if row.get("kb") == "profiles" else "kb", source_id)
+        self.vectors.delete_by_source(vector_index(row.get("kb")), source_id)
         return self._catalog.delete(source_id)
 
     def fail_source(self, source_id: str, error: str) -> None:
@@ -111,7 +112,7 @@ class SourceService:
                 logger.warning("Could not record ingest alert for %s", source_id, exc_info=True)
 
     def get_stats(self) -> dict:
-        """Aggregate source statistics for the admin dashboard."""
+        """Aggregate source statistics for the admin dashboard (chat KB, plus the profiles KB size)."""
         sources = self.list_sources()
         by_status = {"indexed": 0, "processing": 0, "error": 0}
         incomplete = 0
@@ -134,6 +135,7 @@ class SourceService:
             "error_sources": by_status["error"],
             "incomplete_metadata": incomplete,
             "sources_by_type": by_type,
+            "profile_sources": len(self.list_sources("profiles")),
         }
 
     @staticmethod
@@ -152,7 +154,7 @@ class SourceService:
             "tags": data.get("tags") or [],
             "content_sensitivity": data.get("content_sensitivity", "low"),
             "internal_notes": data.get("internal_notes") or "",
-            "kb": "rag",
+            "kb": normalize_kb(data.get("kb")),
             "status": status,
             "error_message": "",
         }
